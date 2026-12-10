@@ -13,48 +13,36 @@ export default async function handler(req, res) {
       try { body = JSON.parse(body); } catch { body = {}; }
     }
     body = body || {};
+    const message = body.message || body.prompt || body.text || body.question || body.input || '';
 
-    // Frontend qanday nomda yubormasin, hammasini qabul qilamiz
-    const message = body.message || body.prompt || body.text || body.question || body.input || (Array.isArray(body.messages) ? body.messages[body.messages.length - 1]?.content : '');
+    if (!message) return res.status(400).json({ error: 'Xabar kelmadi' });
 
-    if (!message) {
-      return res.status(400).json({ error: 'Xabar kelmadi' });
+    if (!process.env.GEMINI_API_KEY) {
+      return res.status(500).json({ error: 'GEMINI_API_KEY topilmadi' });
     }
 
-    if (!process.env.OPENROUTER_API_KEY) {
-      return res.status(500).json({ error: 'OPENROUTER_API_KEY topilmadi' });
-    }
-
-    const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
-        'Content-Type': 'application/json',
-        'HTTP-Referer': 'https://ashen.vercel.app',
-        'X-Title': 'IDROX AI'
-      },
-      body: JSON.stringify({
-        model: 'openai/gpt-oss-20b:free',
-        messages: [
-          { role: 'system', content: "Sen IDROX AI san. O'zbek tilida qisqa va aniq javob ber." },
-          { role: 'user', content: String(message) }
-        ],
-        max_tokens: 1000
-      })
-    });
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: "Sen IDROX AI san. O'zbek tilida qisqa va aniq javob ber. Savol: " + String(message) }] }]
+        })
+      }
+    );
 
     const data = await response.json();
 
     if (!response.ok) {
-      console.log('OpenRouter xato:', JSON.stringify(data));
-      return res.status(500).json({ error: 'OpenRouter: ' + (data?.error?.message || 'javob bermadi') });
+      console.log('Gemini xato:', JSON.stringify(data));
+      return res.status(500).json({ error: 'Gemini: ' + (data?.error?.message || 'javob bermadi') });
     }
 
-    const reply = data.choices?.[0]?.message?.content || 'Javob kelmadi';
+    const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Javob kelmadi';
     return res.status(200).json({ reply: reply, response: reply, text: reply });
 
   } catch (e) {
-    console.log('Server xato:', e.message);
     return res.status(500).json({ error: 'Server xatosi: ' + e.message });
   }
 }

@@ -1,7 +1,8 @@
+
 {
   "version": 2,
   "functions": {
-    "api/**/*.js": {
+    "api/chat.js": {
       "maxDuration": 45
     }
   }

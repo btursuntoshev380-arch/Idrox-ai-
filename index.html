@@ -208,6 +208,15 @@ try{const saved=JSON.parse(localStorage.getItem(CHAT_KEY)||'[]');if(Array.isArra
   };
 </script>
 <!-- /RASMNI KATTA OCHISH + SAQLASH -->
-
+<script>
+  // Rasmli xabarda 🖼️ matnini yashiramiz - faqat rasm qoladi
+  setInterval(function(){
+    document.querySelectorAll('.chat *, .message *, .bubble *').forEach(function(el){
+      if(el.children.length === 0 && el.textContent.trim() === '🖼️'){
+        el.style.display = 'none';
+      }
+    });
+  }, 500);
+</script>
 </body>
 </html>

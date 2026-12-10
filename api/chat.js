@@ -20,37 +20,35 @@ export default async function handler(req, res) {
       return res.status(500).json({ error: 'GEMINI_API_KEY topilmadi' });
     }
 
-    const models = ['gemini-2.0-flash-lite', 'gemini-2.0-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-1.5-flash-8b', 'gemini-1.5-flash'];
-    let lastError = '';
+    const models = ['gemini-3.8-flash', 'gemini-2.0-flash-lite', 'gemini-2.0-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'];
 
     for (const model of models) {
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: "Sen IDROX AI san. O'zbek tilida qisqa va aniq javob ber. Savol: " + String(message) }] }]
-          })
+      try {
+        const response = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: "Sen IDROX AI san. O'zbek tilida qisqa va aniq javob ber. Savol: " + String(message) }] }]
+            })
+          }
+        );
+        const data = await response.json();
+        if (response.ok) {
+          const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Javob kelmadi';
+          return res.status(200).json({ reply: reply, response: reply, text: reply });
         }
-      );
-
-      const data = await response.json();
-
-      if (response.ok) {
-        const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Javob kelmadi';
-        return res.status(200).json({ reply: reply, response: reply, text: reply });
+        console.log(model + ' ishlamadi: ' + response.status);
+      } catch (e) {
+        console.log(model + ' xato: ' + e.message);
       }
-
-      lastError = data?.error?.message || 'javob bermadi';
-      console.log(model + ' ishlamadi:', lastError);
-      if (response.status === 503 || response.status === 429 || response.status === 404) continue;
-      break;
+      // Har qanday xatoda ham keyingi modelga o'tadi, to'xtamaydi
     }
 
-    return res.status(500).json({ error: 'Hamma model band. 1 daqiqadan keyin yana urinib koring.' });
+    return res.status(500).json({ error: 'Hamma model band. 2 daqiqadan keyin 1 marta urinib koring.' });
 
   } catch (e) {
     return res.status(500).json({ error: 'Server xatosi: ' + e.message });
   }
-}
+            }

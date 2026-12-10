@@ -14,41 +14,63 @@ export default async function handler(req, res) {
     }
     body = body || {};
     const message = body.message || body.prompt || body.text || body.question || body.input || '';
-
     if (!message) return res.status(400).json({ error: 'Xabar kelmadi' });
-    if (!process.env.GEMINI_API_KEY) {
-      return res.status(500).json({ error: 'GEMINI_API_KEY topilmadi' });
-    }
 
-    const models = ['gemini-3.8-flash', 'gemini-2.0-flash-lite', 'gemini-2.0-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+    const prompt = "Sen IDROX AI san. O'zbek tilida qisqa va aniq javob ber. Savol: " + String(message);
 
-    for (const model of models) {
-      try {
-        const response = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`,
-          {
+    // 1. Avval Gemini ni sinaymiz
+    if (process.env.GEMINI_API_KEY) {
+      const geminiModels = ['gemini-3.8-flash', 'gemini-2.0-flash-lite', 'gemini-2.0-flash'];
+      for (const model of geminiModels) {
+        try {
+          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: "Sen IDROX AI san. O'zbek tilida qisqa va aniq javob ber. Savol: " + String(message) }] }]
-            })
+            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+          });
+          const d = await r.json();
+          if (r.ok) {
+            const reply = d.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            if (reply) return res.status(200).json({ reply, response: reply, text: reply });
           }
-        );
-        const data = await response.json();
-        if (response.ok) {
-          const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Javob kelmadi';
-          return res.status(200).json({ reply: reply, response: reply, text: reply });
-        }
-        console.log(model + ' ishlamadi: ' + response.status);
-      } catch (e) {
-        console.log(model + ' xato: ' + e.message);
+        } catch {}
       }
-      // Har qanday xatoda ham keyingi modelga o'tadi, to'xtamaydi
     }
 
-    return res.status(500).json({ error: 'Hamma model band. 2 daqiqadan keyin 1 marta urinib koring.' });
+    // 2. Gemini ishlamasa - OpenRouter ga o'tamiz
+    if (process.env.OPENROUTER_API_KEY) {
+      try {
+        const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
+            'Content-Type': 'application/json',
+            'HTTP-Referer': 'https://ashen.vercel.app',
+            'X-Title': 'IDROX AI'
+          },
+          body: JSON.stringify({
+            model: 'openai/gpt-oss-20b:free',
+            messages: [
+              { role: 'system', content: "Sen IDROX AI san. O'zbek tilida qisqa va aniq javob ber." },
+              { role: 'user', content: String(message) }
+            ],
+            max_tokens: 1000
+          })
+        });
+        const d = await r.json();
+        if (r.ok) {
+          const reply = d.choices?.[0]?.message?.content || '';
+          if (reply) return res.status(200).json({ reply, response: reply, text: reply });
+        }
+        console.log('OpenRouter xato:', JSON.stringify(d));
+      } catch (e) {
+        console.log('OpenRouter xato:', e.message);
+      }
+    }
+
+    return res.status(500).json({ error: 'Ikkala kalit ham ishlamadi. 2 daqiqadan keyin 1 marta urinib koring.' });
 
   } catch (e) {
     return res.status(500).json({ error: 'Server xatosi: ' + e.message });
   }
-            }
+}

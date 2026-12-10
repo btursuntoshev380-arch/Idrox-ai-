@@ -1,10 +1,8 @@
 {
   "name": "idrox-ai",
   "version": "1.0.0",
+  "type": "module",
   "private": true,
-  "description": "IDROX AI — multilingual assistant web app for Vercel",
-  "engines": { "node": ">=18" },
-  "scripts": {
-    "check": "node --check api/chat.js && node --check api/health.js"
-  }
+  "description": "IDROX AI - multilingual assistant web app",
+  "engines": { "node": ">=18" }
 }

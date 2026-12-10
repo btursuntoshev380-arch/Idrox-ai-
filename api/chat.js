@@ -1,124 +1,60 @@
 export default async function handler(req, res) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS, GET');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
-export default async function handler(req, res) {
-  if (req.method !== "POST") {
-    return res.status(405).json({
-      error: "Faqat POST so‘rovi qabul qilinadi"
-    });
-  }
+  if (req.method === 'OPTIONS') return res.status(200).end();
+  if (req.method === 'GET') return res.status(200).json({ ok: true, message: 'API ishlayapti' });
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Faqat POST' });
 
   try {
-    const API_KEY = process.env.GEMINI_API_KEY;
-
-    if (!API_KEY) {
-      return res.status(500).json({
-        error: "GEMINI_API_KEY sozlanmagan"
-      });
+    let body = req.body;
+    if (typeof body === 'string') {
+      try { body = JSON.parse(body); } catch { body = {}; }
     }
+    body = body || {};
 
-    const body =
-      typeof req.body === "string"
-        ? JSON.parse(req.body)
-        : req.body || {};
-
-    const message = String(
-      body.message || body.prompt || body.text || ""
-    ).trim();
+    // Frontend qanday nomda yubormasin, hammasini qabul qilamiz
+    const message = body.message || body.prompt || body.text || body.question || body.input || (Array.isArray(body.messages) ? body.messages[body.messages.length - 1]?.content : '');
 
     if (!message) {
-      return res.status(400).json({
-        error: "Xabar bo‘sh"
-      });
+      return res.status(400).json({ error: 'Xabar kelmadi' });
     }
 
-    // Suhbat tarixini tayyorlash
-    const history = Array.isArray(body.history)
-      ? body.history
-      : [];
+    if (!process.env.OPENROUTER_API_KEY) {
+      return res.status(500).json({ error: 'OPENROUTER_API_KEY topilmadi' });
+    }
 
-    const contents = history
-      .slice(-12)
-      .map((item) => ({
-        role:
-          item.role === "assistant" ||
-          item.role === "model"
-            ? "model"
-            : "user",
-        parts: [{
-          text: String(
-            item.content || item.text || ""
-          )
-        }]
-      }))
-      .filter((item) => item.parts[0].text.trim());
-
-    // Joriy xabarni qo‘shish
-    contents.push({
-      role: "user",
-      parts: [{ text: message }]
+    const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
+        'Content-Type': 'application/json',
+        'HTTP-Referer': 'https://ashen.vercel.app',
+        'X-Title': 'IDROX AI'
+      },
+      body: JSON.stringify({
+        model: 'openai/gpt-oss-20b:free',
+        messages: [
+          { role: 'system', content: "Sen IDROX AI san. O'zbek tilida qisqa va aniq javob ber." },
+          { role: 'user', content: String(message) }
+        ],
+        max_tokens: 1000
+      })
     });
-
-    const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent +
-        encodeURIComponent(API_KEY),
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [{
-              text:
-                "Sen IDROX AI nomli aqlli yordamchisan. " +
-                "Foydalanuvchiga o‘zbek tilida, tushunarli, " +
-                "aniq va foydali javob ber. Savol qaysi tilda " +
-                "berilsa, o‘sha tilda javob ber."
-            }]
-          },
-          contents,
-          generationConfig: {
-            temperature: 0.7,
-            maxOutputTokens: 4096
-          }
-        })
-      }
-    );
 
     const data = await response.json();
 
     if (!response.ok) {
-      console.error("Gemini API error:", data);
-
-      return res.status(response.status).json({
-        error:
-          data.error?.message ||
-          "Gemini xizmatida xatolik yuz berdi"
-      });
+      console.log('OpenRouter xato:', JSON.stringify(data));
+      return res.status(500).json({ error: 'OpenRouter: ' + (data?.error?.message || 'javob bermadi') });
     }
 
-    const answer =
-      data.candidates?.[0]?.content?.parts
-        ?.map((part) => part.text || "")
-        .join("")
-        .trim();
+    const reply = data.choices?.[0]?.message?.content || 'Javob kelmadi';
+    return res.status(200).json({ reply: reply, response: reply, text: reply });
 
-    if (!answer) {
-      return res.status(502).json({
-        error: "AI javob qaytarmadi"
-      });
-    }
-
-    return res.status(200).json({
-      reply: answer,
-      answer: answer
-    });
-
-  } catch (error) {
-    console.error("IDROX AI error:", error);
-
-    return res.status(500).json({
-      error: "Serverda xatolik yuz berdi"
-    });
+  } catch (e) {
+    console.log('Server xato:', e.message);
+    return res.status(500).json({ error: 'Server xatosi: ' + e.message });
   }
 }

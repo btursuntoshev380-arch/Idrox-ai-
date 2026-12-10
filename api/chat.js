@@ -16,6 +16,33 @@ export default async function handler(req, res) {
     const message = body.message || body.prompt || body.text || body.question || body.input || '';
     if (!message) return res.status(400).json({ error: 'Xabar kelmadi' });
 
+    const text = String(message).toLowerCase();
+
+    // --- RASM SO'RALGAN BO'LSA ---
+    const isImage = text.includes('rasm') || text.includes('chiz') || text.includes('draw') || text.includes('image') || text.includes('rasmini') || text.includes('rasmni');
+    if (isImage) {
+      let clean = String(message)
+        .replace(/rasmni chiz|rasmini chiz|rasm chizib ber|rasm chiz|chizib ber|rasmini|rasmni|rasm|chiz/gi, '')
+        .trim();
+      if (!clean) clean = 'beautiful landscape';
+      // O'zbekchadan inglizchaga oddiy tarjima - rasm servisi inglizchani yaxshi tushunadi
+      const translated = clean
+        .replace(/moshina/gi, 'car')
+        .replace(/mushuk/gi, 'cat')
+        .replace(/it/gi, 'dog')
+        .replace(/qiz/gi, 'girl')
+        .replace(/bola/gi, 'child')
+        .replace(/uy/gi, 'house')
+        .replace(/gul/gi, 'flower')
+        .replace(/tog/gi, 'mountain')
+        .replace(/dengiz/gi, 'sea');
+      const encoded = encodeURIComponent(translated + ', high quality, detailed');
+      const seed = Math.floor(Math.random() * 1000000);
+      const imageUrl = `https://image.pollinations.ai/prompt/${encoded}?width=1024&height=1024&seed=${seed}&nologo=true&model=flux`;
+      const reply = `Rasm tayyor! 🎨\n\n${imageUrl}\n\nLinkni bosib rasmni ko'rishing va yuklab olishing mumkin.`;
+      return res.status(200).json({ reply, response: reply, text: reply, image: imageUrl, imageUrl: imageUrl, url: imageUrl });
+    }
+
     const prompt = "Sen IDROX AI san. O'zbek tilida qisqa va aniq javob ber. Savol: " + String(message);
 
     // 1. Gemini - YANGI modellar
@@ -37,7 +64,7 @@ export default async function handler(req, res) {
       }
     }
 
-    // 2. OpenRouter - YANGI bepul modellar
+    // 2. OpenRouter - bepul modellar
     if (process.env.OPENROUTER_API_KEY) {
       const orModels = ['meta-llama/llama-3.3-70b-instruct:free', 'deepseek/deepseek-chat-v3.1:free', 'google/gemma-3-27b-it:free', 'qwen/qwen3-235b-a22b:free'];
       for (const model of orModels) {
@@ -73,4 +100,4 @@ export default async function handler(req, res) {
   } catch (e) {
     return res.status(500).json({ error: 'Server xatosi: ' + e.message });
   }
-      }
+  }

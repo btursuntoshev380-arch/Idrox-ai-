@@ -145,3 +145,63 @@ try{const saved=JSON.parse(localStorage.getItem(CHAT_KEY)||'[]');if(Array.isArra
 })();
 </script>
 </body></html>
+<!-- RASMNI KATTA OCHISH + SAQLASH -->
+<style>
+  #imgModal{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;flex-direction:column;z-index:9999;padding:12px}
+  #imgModal.open{display:flex}
+  #imgModal img{max-width:100%;max-height:78vh;border-radius:14px;object-fit:contain}
+  #imgModal .row{display:flex;gap:10px;margin-top:14px}
+  #imgModal button{border:0;padding:12px 20px;border-radius:999px;font-size:16px;font-weight:700;cursor:pointer}
+  #btnSave{background:#fff;color:#000}
+  #btnClose{background:#333;color:#fff}
+</style>
+
+<div id="imgModal">
+  <img id="modalImg" src="" alt="rasm">
+  <div class="row">
+    <button id="btnSave">⬇ Saqlash</button>
+    <button id="btnClose">✖ Yopish</button>
+  </div>
+</div>
+
+<script>
+  // Chatdagi hamma rasmni bosiladigan qilamiz
+  document.addEventListener('click', function(e){
+    const img = e.target.closest('.chat img, .message img, .bubble img, img');
+    if(!img) return;
+    // Logo yoki kichik ikonkani ochmaymiz
+    if(img.width < 150) return;
+    const modal = document.getElementById('imgModal');
+    const modalImg = document.getElementById('modalImg');
+    modalImg.src = img.src;
+    modal.classList.add('open');
+  });
+
+  document.getElementById('btnClose').onclick = function(){
+    document.getElementById('imgModal').classList.remove('open');
+  };
+  document.getElementById('imgModal').onclick = function(e){
+    if(e.target.id === 'imgModal') this.classList.remove('open');
+  };
+
+  // Saqlash tugmasi - rasmni telefonga yuklaydi
+  document.getElementById('btnSave').onclick = async function(){
+    const src = document.getElementById('modalImg').src;
+    try{
+      const r = await fetch(src);
+      const blob = await r.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'idrox-rasm-' + Date.now() + '.jpg';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url), 2000);
+    }catch(err){
+      // Agar yuklab bo'lmasa - yangi oynada ochamiz, u yerdan saqlash mumkin
+      window.open(src, '_blank');
+    }
+  };
+</script>
+<!-- /RASMNI KATTA OCHISH + SAQLASH -->

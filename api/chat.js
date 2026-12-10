@@ -17,58 +17,60 @@ export default async function handler(req, res) {
     if (!message) return res.status(400).json({ error: 'Xabar kelmadi' });
 
     const prompt = "Sen IDROX AI san. O'zbek tilida qisqa va aniq javob ber. Savol: " + String(message);
-    let geminiErr = 'urinish yoq';
-    let openErr = 'urinish yoq';
 
-    // 1. Gemini
+    // 1. Gemini - YANGI modellar
     if (process.env.GEMINI_API_KEY) {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent?key=${process.env.GEMINI_API_KEY}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
-      });
-      const d = await r.json();
-      if (r.ok) {
-        const reply = d.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        if (reply) return res.status(200).json({ reply, response: reply, text: reply });
+      const geminiModels = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-2.5-flash-lite'];
+      for (const model of geminiModels) {
+        try {
+          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+          });
+          const d = await r.json();
+          if (r.ok) {
+            const reply = d.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            if (reply) return res.status(200).json({ reply, response: reply, text: reply });
+          }
+        } catch {}
       }
-      geminiErr = 'Gemini ' + r.status + ': ' + (d?.error?.message || JSON.stringify(d)).slice(0, 200);
-    } else {
-      geminiErr = 'GEMINI_API_KEY yoq';
     }
 
-    // 2. OpenRouter
+    // 2. OpenRouter - YANGI bepul modellar
     if (process.env.OPENROUTER_API_KEY) {
-      const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
-          'Content-Type': 'application/json',
-          'HTTP-Referer': 'https://ashen.vercel.app',
-          'X-Title': 'IDROX AI'
-        },
-        body: JSON.stringify({
-          model: 'openai/gpt-oss-20b:free',
-          messages: [
-            { role: 'system', content: "Sen IDROX AI san. O'zbek tilida qisqa va aniq javob ber." },
-            { role: 'user', content: String(message) }
-          ],
-          max_tokens: 1000
-        })
-      });
-      const d = await r.json();
-      if (r.ok) {
-        const reply = d.choices?.[0]?.message?.content || '';
-        if (reply) return res.status(200).json({ reply, response: reply, text: reply });
+      const orModels = ['meta-llama/llama-3.3-70b-instruct:free', 'deepseek/deepseek-chat-v3.1:free', 'google/gemma-3-27b-it:free', 'qwen/qwen3-235b-a22b:free'];
+      for (const model of orModels) {
+        try {
+          const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
+              'Content-Type': 'application/json',
+              'HTTP-Referer': 'https://ashen.vercel.app',
+              'X-Title': 'IDROX AI'
+            },
+            body: JSON.stringify({
+              model: model,
+              messages: [
+                { role: 'system', content: "Sen IDROX AI san. O'zbek tilida qisqa va aniq javob ber." },
+                { role: 'user', content: String(message) }
+              ],
+              max_tokens: 1000
+            })
+          });
+          const d = await r.json();
+          if (r.ok) {
+            const reply = d.choices?.[0]?.message?.content || '';
+            if (reply) return res.status(200).json({ reply, response: reply, text: reply });
+          }
+        } catch {}
       }
-      openErr = 'OpenRouter ' + r.status + ': ' + (d?.error?.message || JSON.stringify(d)).slice(0, 200);
-    } else {
-      openErr = 'OPENROUTER_API_KEY yoq';
     }
 
-    return res.status(500).json({ error: geminiErr + ' | ' + openErr });
+    return res.status(500).json({ error: 'Hamma model band. 2 daqiqadan keyin 1 marta urinib koring.' });
 
   } catch (e) {
     return res.status(500).json({ error: 'Server xatosi: ' + e.message });
   }
-}
+      }

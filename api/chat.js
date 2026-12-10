@@ -7,7 +7,6 @@ export default async function handler(req, res) {
   if (req.method === 'GET') return res.status(200).json({ ok: true, message: 'API ishlayapti' });
   if (req.method !== 'POST') return res.status(405).json({ error: 'Faqat POST' });
 
-  // O'zbekchadan inglizchaga oddiy lug'at - AI tarjima ishlamasa zaxira
   function uzToEn(text) {
     const map = [
       ['mashina', 'car'], ['moshina', 'car'], ['avtomobil', 'car'],
@@ -33,7 +32,6 @@ export default async function handler(req, res) {
     return out.trim();
   }
 
-  // AI bilan tarjima qilish - o'zbekcha promptni inglizcha rasm promptiga aylantiradi
   async function translateWithAI(uzText) {
     if (!process.env.GEMINI_API_KEY) return null;
     try {
@@ -66,27 +64,31 @@ export default async function handler(req, res) {
     const isImage = text.includes('rasm') || text.includes('chiz') || text.includes('draw') || text.includes('image') || text.includes('rasmini') || text.includes('rasmni');
     if (isImage) {
       let clean = String(message)
-        .replace(/rasmni chiz|rasmini chiz|rasm chizib ber|rasm chiz|chizib ber|rasmini|rasmni|rasm|chiz/gi, '')
+        .replace(/rasmni chiz|rasmini chiz|rasm chizib ber|rasm chiz|chizib ber|rasmini|rasmni|rasm|chiz|ber|iltimos/gi, '')
         .trim();
-      if (!clean) clean = String(message);
 
-      // 1. Avval AI tarjima qiladi
+      // NIMA chizish kerakligi aytilmagan bo'lsa - rasm chizmaydi, so'raydi
+      if (!clean || clean.length < 3) {
+        const reply = `Qanday rasm chizib beray? 😊\n\nMasalan:\n- Mashina rasmini chiz\n- Mushuk rasmini chiz\n- Tandirda non yopayotgan ayol rasmini chiz`;
+        return res.status(200).json({ reply, response: reply, text: reply });
+      }
+
       let english = await translateWithAI(clean);
-      // 2. AI ishlamasa - lug'at ishlaydi
       if (!english) english = uzToEn(clean);
-      if (!english) english = 'beautiful landscape';
+      if (!english) english = clean;
 
       const quality = ', photorealistic, ultra detailed, high quality, sharp focus, professional photography, 4k, realistic lighting';
       const encoded = encodeURIComponent(english + quality);
       const seed = Math.floor(Math.random() * 1000000);
       const imageUrl = `https://image.pollinations.ai/prompt/${encoded}?width=1280&height=720&seed=${seed}&nologo=true&model=flux&enhance=true`;
-      const reply = `Rasm tayyor! 🎨\n\nSo'rovingiz: ${clean}\n\n${imageUrl}`;
-      return res.status(200).json({ reply, response: reply, text: reply, image: imageUrl, imageUrl: imageUrl, url: imageUrl });
+
+      // MATN YO'Q - faqat rasm chiqadi
+      return res.status(200).json({ reply: '', response: '', text: '', image: imageUrl, imageUrl: imageUrl, url: imageUrl });
     }
 
     const prompt = "Sen IDROX AI san. O'zbek tilida qisqa va aniq javob ber. Savol: " + String(message);
 
-    // 1. Gemini - kuchlisi avval
+    // 1. Gemini
     if (process.env.GEMINI_API_KEY) {
       const geminiModels = ['gemini-3.5-flash', 'gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
       for (const model of geminiModels) {
@@ -105,7 +107,7 @@ export default async function handler(req, res) {
       }
     }
 
-    // 2. OpenRouter - bepul modellar
+    // 2. OpenRouter
     if (process.env.OPENROUTER_API_KEY) {
       const orModels = ['meta-llama/llama-3.3-70b-instruct:free', 'deepseek/deepseek-chat-v3.1:free', 'google/gemma-3-27b-it:free', 'qwen/qwen3-235b-a22b:free'];
       for (const model of orModels) {
@@ -141,4 +143,4 @@ export default async function handler(req, res) {
   } catch (e) {
     return res.status(500).json({ error: 'Server xatosi: ' + e.message });
   }
-                                }
+  }

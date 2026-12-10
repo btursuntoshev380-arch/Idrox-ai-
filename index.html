@@ -144,7 +144,7 @@ $('#fileInput').onchange=e=>{const f=e.target.files?.[0];if(f)toast(`Tanlandi: $
 try{const saved=JSON.parse(localStorage.getItem(CHAT_KEY)||'[]');if(Array.isArray(saved))chats=saved.filter(c=>c&&Array.isArray(c.messages))}catch(e){}try{lang=localStorage.getItem(LANG_KEY)||'uz'}catch(e){}applyLanguage(lang);if(chats.length)activeChatId=chats[chats.length-1].id;renderMessages();
 })();
 </script>
-</body></html>
+
 <!-- RASMNI KATTA OCHISH + SAQLASH -->
 <style>
   #imgModal{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;flex-direction:column;z-index:9999;padding:12px}
@@ -205,3 +205,9 @@ try{const saved=JSON.parse(localStorage.getItem(CHAT_KEY)||'[]');if(Array.isArra
   };
 </script>
 <!-- /RASMNI KATTA OCHISH + SAQLASH -->
+  };
+</script>
+<!-- /RASMNI KATTA OCHISH + SAQLASH -->
+
+</body>
+</html>

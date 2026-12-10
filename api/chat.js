@@ -5,58 +5,45 @@ export default async function handler(req, res) {
 
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method === 'GET') return res.status(200).json({ ok: true, message: 'API ishlayapti' });
-  if (req.method !== 'POST') return res.status(405).json({ error: 'Faqat POST' });
+  if (req.method !== 'POST') return res.status(200).json({ reply: 'Faqat POST' });
 
-  // O'zbekcha -> Inglizcha lug'at (AI tarjima ishlamasa zaxira)
+  // Lug'at - faqat to'liq so'zni almashtiradi, so'z ichini buzmaydi
+  // Masalan: "it" - "kitob" ichidagi "it" ga tegmaydi
   function uzToEn(text) {
-    const map = [
-      ['sigir', 'cow'], ['buzoq', 'calf'], ['ot', 'horse'], ['toy', 'foal'],
-      ['mashina', 'car'], ['moshina', 'car'], ['avtomobil', 'car'],
-      ['yuk mashinasi', 'truck'], ['traktor', 'tractor'], ['velosiped', 'bicycle'], ['mototsikl', 'motorcycle'],
-      ['mushuk', 'cat'], ['it', 'dog'], ['kuchuk', 'dog'], ['kuchukcha', 'puppy'],
-      ['qo\'y', 'sheep'], ['echki', 'goat'], ['tovuq', 'chicken'], ['xo\'roz', 'rooster'],
-      ['qush', 'bird'], ['baliq', 'fish'], ['sher', 'lion'], ['yo\'lbars', 'tiger'],
-      ['ayiq', 'bear'], ['bo\'ri', 'wolf'], ['tulki', 'fox'], ['quyon', 'rabbit'],
-      ['ilon', 'snake'], ['qurbaqa', 'frog'], ['kapalak', 'butterfly'], ['ari', 'bee'],
-      ['qiz', 'girl'], ['bola', 'child'], ['o\'g\'il bola', 'boy'], ['qiz bola', 'girl'],
-      ['ayol', 'woman'], ['erkak', 'man'], ['chol', 'old man'], ['kampir', 'old woman'], ['chaqaloq', 'baby'],
-      ['uy', 'house'], ['qishloq', 'village'], ['shahar', 'city'], ['ko\'cha', 'street'],
-      ['bog\'', 'garden'], ['daraxt', 'tree'], ['gul', 'flower'], ['tog\'', 'mountain'],
-      ['dengiz', 'sea'], ['daryo', 'river'], ['ko\'l', 'lake'], ['osmon', 'sky'],
-      ['quyosh', 'sun'], ['oy', 'moon'], ['yulduz', 'star'], ['bulut', 'cloud'],
-      ['qizil', 'red'], ['ko\'k', 'blue'], ['yashil', 'green'], ['oq', 'white'],
-      ['qora', 'black'], ['sariq', 'yellow'], ['pushti', 'pink'], ['jigarrang', 'brown'],
-      ['katta', 'big'], ['kichik', 'small'], ['chiroyli', 'beautiful'], ['tez', 'fast'],
-      ['yo\'lda', 'on the road'], ['uyda', 'at home'], ['o\'rmonda', 'in the forest'],
-      ['dalada', 'in the field'], ['o\'tloqda', 'in the meadow'],
-      ['non', 'bread'], ['tandir', 'tandoor oven'], ['osh', 'pilaf'], ['kabob', 'kebab'],
-      ['somsa', 'samsa'], ['choy', 'tea'], ['olma', 'apple'], ['uzum', 'grapes'],
-      ['o\'qituvchi', 'teacher'], ['shifokor', 'doctor'], ['dehqon', 'farmer'], ['oshpaz', 'cook']
-    ];
     let out = ' ' + String(text).toLowerCase() + ' ';
-    for (const [uz, en] of map) out = out.split(uz).join(' ' + en + ' ');
-    return out.trim();
-  }
-
-  // O'zbekchani AI bilan inglizchaga tarjima qilish
-  async function translateWithAI(uzText) {
-    if (!process.env.GEMINI_API_KEY) return null;
-    const models = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
-    for (const model of models) {
-      try {
-        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: "Translate this Uzbek request into a short English image generation prompt. Keep the SAME subject, do not add a girl, woman or person unless the user asked for one. Return ONLY the English prompt, no explanation, no quotes. Uzbek: " + uzText }] }]
-          })
-        });
-        const d = await r.json();
-        const t = d.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
-        if (t && t.length > 2 && t.length < 300) return t;
-      } catch {}
+    const map = {
+      'sigir': 'cow', 'buzoq': 'calf', 'ot': 'horse',
+      'mashina': 'car', 'moshina': 'car', 'avtomobil': 'car',
+      'yuk mashinasi': 'truck', 'traktor': 'tractor', 'velosiped': 'bicycle', 'mototsikl': 'motorcycle',
+      'mushuk': 'cat', 'it': 'dog', 'kuchuk': 'dog', 'kuchukcha': 'puppy',
+      "qo'y": 'sheep', 'echki': 'goat', 'tovuq': 'chicken', "xo'roz": 'rooster',
+      'qush': 'bird', 'baliq': 'fish', 'sher': 'lion', "yo'lbars": 'tiger',
+      'ayiq': 'bear', "bo'ri": 'wolf', 'tulki': 'fox', 'quyon': 'rabbit',
+      'ilon': 'snake', 'qurbaqa': 'frog', 'kapalak': 'butterfly', 'ari': 'bee',
+      'qiz': 'girl', 'bola': 'child', "o'g'il bola": 'boy', 'qiz bola': 'girl',
+      'ayol': 'woman', 'erkak': 'man', 'chol': 'old man', 'kampir': 'old woman', 'chaqaloq': 'baby', 'odam': 'person',
+      'uy': 'house', 'qishloq': 'village', 'shahar': 'city', "ko'cha": 'street',
+      "bog'": 'garden', 'daraxt': 'tree', 'gul': 'flower', "tog'": 'mountain',
+      'dengiz': 'sea', 'daryo': 'river', "ko'l": 'lake', 'osmon': 'sky',
+      'quyosh': 'sun', 'oy': 'moon', 'yulduz': 'star', 'bulut': 'cloud',
+      'qizil': 'red', "ko'k": 'blue', 'yashil': 'green', 'oq': 'white',
+      'qora': 'black', 'sariq': 'yellow', 'pushti': 'pink', 'jigarrang': 'brown',
+      'katta': 'big', 'kichik': 'small', 'chiroyli': 'beautiful', 'tez': 'fast',
+      "yo'lda": 'on the road', 'uyda': 'at home', "o'rmonda": 'in the forest',
+      'dalada': 'in the field', "o'tloqda": 'in the meadow',
+      'non': 'bread', 'tandir': 'tandoor oven', 'osh': 'pilaf', 'kabob': 'kebab',
+      'somsa': 'samsa', 'choy': 'tea', 'olma': 'apple', 'uzum': 'grapes',
+      "o'qituvchi": 'teacher', 'shifokor': 'doctor', 'dehqon': 'farmer', 'oshpaz': 'cook'
+    };
+    // Uzun so'zlar avval: "yuk mashinasi" -> "yuk" dan oldin
+    const keys = Object.keys(map).sort((a, b) => b.length - a.length);
+    for (const uz of keys) {
+      const en = map[uz];
+      // Faqat so'z boshida / oxirida bo'lsa almashtiramiz
+      out = out.split(' ' + uz + ' ').join(' ' + en + ' ');
+      out = out.split(' ' + uz + ',').join(' ' + en + ',');
     }
-    return null;
+    return out.trim();
   }
 
   try {
@@ -66,36 +53,89 @@ export default async function handler(req, res) {
     }
     body = body || {};
     const message = body.message || body.prompt || body.text || body.question || body.input || '';
-    if (!message) return res.status(400).json({ error: 'Xabar kelmadi' });
+    if (!message) return res.status(200).json({ reply: 'Xabar kelmadi, yana yozing' });
 
     const text = String(message).toLowerCase();
 
-    // --- RASM SO'RALGAN BO'LSA ---
+    // --- RASM: AI ga murojaat YO'Q, darhol chizadi ---
+    // Eski koddagi translateWithAI butunlay olib tashlandi - u Server 500 ning sababi edi
     const isImage = text.includes('rasm') || text.includes('chiz') || text.includes('draw') || text.includes('image') || text.includes('rasmini') || text.includes('rasmni');
     if (isImage) {
       let clean = String(message)
-        .replace(/rasmini chizib ber|rasmni chizib ber|rasm chizib ber|rasmini chiz|rasmni chiz|rasm chiz|chizib ber|rasmini|rasmni|rasm|chiz|ber|iltimos/gi, '')
+        .replace(/rasmini chizib ber|rasmni chizib ber|rasm chizib ber|rasmini chiz|rasmni chiz|rasm chiz|chizib ber|rasmini|rasmni|rasm|chiz|iltimos/gi, '')
+        .replace(/^\s*ber\s+/gi, '')
         .trim();
 
-      // NIMA chizish kerakligi aytilmagan bo'lsa - rasm chizmaydi, so'raydi
       if (!clean || clean.length < 3) {
         const reply = `Qanday rasm chizib beray? 😊\n\nMasalan:\n- Sigir rasmini chiz\n- Mashina rasmini chiz\n- Tandirda non yopayotgan ayol rasmini chiz`;
         return res.status(200).json({ reply, response: reply, text: reply });
       }
 
-      // 1. Avval lug'at bilan tarjima qilamiz - aniq bo'ladi
-      const dict = uzToEn(clean);
-      // 2. Keyin AI tarjima qiladi - agar lug'atda yo'q so'z bo'lsa
-      let english = await translateWithAI(clean);
-      // 3. Agar AI tarjimada "girl / woman" qo'shib yuborgan bo'lsa-yu, sen so'ramagan bo'lsang - lug'atni olamiz
-      const askedPerson = clean.toLowerCase().includes('qiz') || clean.toLowerCase().includes('ayol') || clean.toLowerCase().includes('erkak') || clean.toLowerCase().includes('bola') || clean.toLowerCase().includes('odam');
-      if (english && !askedPerson && /girl|woman| lady/i.test(english)) {
-        english = dict;
-      }
-      if (!english) english = dict;
-      if (!english) english = clean;
-
+      const english = uzToEn(clean) || clean;
       const quality = ', photorealistic, ultra detailed, high quality, sharp focus, professional photography, 4k, realistic lighting';
       const encoded = encodeURIComponent(english + quality);
       const seed = Math.floor(Math.random() * 1000000);
-      const imageUrl = `https://image.pollinations.ai
+      const imageUrl = `https://image.pollinations.ai/prompt/${encoded}?width=1280&height=720&seed=${seed}&nologo=true&model=flux&enhance=true`;
+      return res.status(200).json({ reply: '🖼️', response: '🖼️', text: '🖼️', image: imageUrl, imageUrl: imageUrl, url: imageUrl });
+    }
+
+    // --- ODDIY SAVOL: hamma modelni urinadi, har biriga 5 soniya ---
+    const prompt = "Sen IDROX AI san. O'zbek tilida qisqa va aniq javob ber. Savol: " + String(message);
+
+    if (process.env.GEMINI_API_KEY) {
+      const geminiModels = ['gemini-2.0-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-1.5-flash'];
+      for (const model of geminiModels) {
+        try {
+          const controller = new AbortController();
+          setTimeout(() => controller.abort(), 5000);
+          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+          });
+          const d = await r.json();
+          const reply = d.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          if (r.ok && reply) return res.status(200).json({ reply, response: reply, text: reply });
+        } catch {}
+      }
+    }
+
+    if (process.env.OPENROUTER_API_KEY) {
+      const orModels = ['meta-llama/llama-3.3-70b-instruct:free', 'deepseek/deepseek-chat-v3.1:free'];
+      for (const model of orModels) {
+        try {
+          const controller = new AbortController();
+          setTimeout(() => controller.abort(), 7000);
+          const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
+              'Content-Type': 'application/json',
+              'HTTP-Referer': 'https://ashen.vercel.app',
+              'X-Title': 'IDROX AI'
+            },
+            signal: controller.signal,
+            body: JSON.stringify({
+              model: model,
+              messages: [
+                { role: 'system', content: "Sen IDROX AI san. O'zbek tilida qisqa va aniq javob ber." },
+                { role: 'user', content: String(message) }
+              ],
+              max_tokens: 800
+            })
+          });
+          const d = await r.json();
+          const reply = d.choices?.[0]?.message?.content || '';
+          if (r.ok && reply) return res.status(200).json({ reply, response: reply, text: reply });
+        } catch {}
+      }
+    }
+
+    const fallback = `Hozir AI biroz band. 1 daqiqadan keyin yana urinib ko'ring. 😊`;
+    return res.status(200).json({ reply: fallback, response: fallback, text: fallback });
+
+  } catch (e) {
+    return res.status(200).json({ reply: "Xatolik bo'ldi, yana bir marta urinib ko'ring.", response: "Xatolik bo'ldi, yana bir marta urinib ko'ring.", text: "Xatolik bo'ldi, yana bir marta urinib ko'ring." });
+  }
+                                   }

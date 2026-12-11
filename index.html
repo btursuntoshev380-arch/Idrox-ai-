@@ -127,12 +127,17 @@ loadChats();applyLang();renderHistory();if(chats.length){activeChatId=chats[0].i
 </script>
 
 <script>
-document.querySelectorAll('[data-feature="Kutubxona"]').forEach(button => {
-  button.addEventListener('click', function(event) {
-    event.stopImmediatePropagation();
-    window.location.href = '/library/';
-  }, true);
-});
+document.addEventListener('click', function(event) {
+  const button = event.target.closest('[data-feature="Kutubxona"]');
+  if (!button) return;
+
+  event.preventDefault();
+  event.stopImmediatePropagation();
+
+  window.location.assign('/library/');
+}, true);
 </script>
+ 
+
 </body>
 </html>

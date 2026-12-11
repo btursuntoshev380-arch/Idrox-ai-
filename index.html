@@ -136,6 +136,18 @@ document.addEventListener('click', function(event) {
 
   window.location.assign('/library/');
 }, true);
+
+ 
+<script>
+document.addEventListener('click', function(event) {
+  const button = event.target.closest('[data-feature="library"]');
+  if (!button) return;
+
+  event.preventDefault();
+  event.stopImmediatePropagation();
+
+  window.location.href = '/library/';
+}, true);
 </script>
  
 

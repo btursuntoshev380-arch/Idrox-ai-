@@ -10,7 +10,7 @@ export default async function handler(req, res) {
 
   try {
     const apiKey = process.env.GEMINI_API_KEY;
-    const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+    const model = process.env.GEMINI_MODEL || "gemini-3-flash-preview";
 
     if (!apiKey) {
       return sendError(500, "GEMINI_API_KEY sozlanmagan. Vercel sozlamalarini tekshiring.");

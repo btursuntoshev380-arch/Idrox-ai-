@@ -1,36 +1,48 @@
 
+// IDROX AI — Kutubxona API (Vercel Serverless Function)
+// GET  /api/library?action=search&q=biology
+// POST { action:"search", q:"biology" }
+// POST { action:"save", userId:"...", days:7, book:{...} }
+// POST { action:"list", userId:"..." }
+// POST { action:"delete", userId:"...", bookId:"..." }
+//
+// Qidiruv Open Library va Google Books orqali ishlaydi.
+// Qidiruv uchun alohida API kaliti kerak emas.
+// Kitoblarni saqlash uchun ixtiyoriy Upstash Redis kalitlari kerak.
+
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization"
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+  "Access-Control-Max-Age": "86400"
 };
 
-function sendJson(res, data, status = 200) {
-  Object.entries(CORS).forEach(([k, v]) => res.setHeader(k, v));
-  res.setHeader("Content-Type", "application/json; charset=utf-8");
-  return res.status(status).json(data);
-}
+const json = (data, status = 200) => new Response(JSON.stringify(data), {
+  status,
+  headers: { ...CORS, "Content-Type": "application/json; charset=utf-8" }
+});
 
-function clean(value, max = 180) {
-  return typeof value === "string" ? value.trim().slice(0, max) : "";
-}
+const clean = (value, max = 180) =>
+  typeof value === "string" ? value.trim().slice(0, max) : "";
 
 const blockedTerms = [
-  "religion", "religious", "islam", "islamic", "muslim",
-  "quran", "bible", "christian", "judaism", "hinduism",
-  "buddhism", "tafsir", "fiqh", "diniy", "dini", "islom",
-  "islomiy", "quron", "hadis", "bibliya", "xristian",
-  "yahudiy", "buddizm", "dinshunoslik",
-  "politics", "political", "government", "election",
-  "parliament", "president", "communism", "socialism",
-  "fascism", "democracy", "siyosat", "siyosiy",
-  "saylov", "parlament", "prezident", "hukumat",
-  "terrorizm", "ekstremizm", "terrorism", "extremism"
+  "religion", "religious", "islam", "islamic", "muslim", "quran", "koran",
+  "hadith", "bible", "christian", "christianity", "judaism", "jewish",
+  "hindu", "hinduism", "buddhism", "buddhist", "tafsir", "fiqh",
+  "theology", "prayer", "worship", "diniy", "dini", "islom", "islomiy",
+  "qur'on", "quron", "hadis", "bibliya", "xristian", "yahudiy",
+  "buddizm", "hinduizm", "dinshunoslik", "politics", "political",
+  "politician", "government", "election", "parliament", "president",
+  "party politics", "ideology", "communism", "socialism", "nationalism",
+  "fascism", "democracy", "geopolitics", "siyosat", "siyosiy", "saylov",
+  "parlament", "prezident", "hukumat", "mafkur", "kommunizm",
+  "sotsializm", "fashizm", "terrorism", "terrorist propaganda",
+  "violent extremism", "extremist propaganda", "terrorizm", "ekstremizm"
 ];
 
-function isBlocked(parts) {
-  const text = parts.filter(Boolean).join(" ").toLowerCase();
-  return blockedTerms.some(word => text.includes(word));
+function blocked(parts) {
+  const value = parts.filter(Boolean).join(" ").toLowerCase();
+  return blockedTerms.some(term => value.includes(term));
 }
 
 function hash(value) {
@@ -44,62 +56,60 @@ function hash(value) {
 
 async function getJson(url) {
   const response = await fetch(url, {
-    headers: { "User-Agent": "IDROX-AI-Library/1.0" },
+    headers: { "User-Agent": "IDROX-AI-Library/1.1" },
     signal: AbortSignal.timeout(12000)
   });
-
   if (!response.ok) {
     throw new Error("Kitob manbasi javob bermadi: " + response.status);
   }
-
   return response.json();
 }
 
-function fromOpenLibrary(book) {
-  const title = clean(book.title, 240);
-  const author = clean((book.author_name || []).join(", "));
-  const subjects = (book.subject || []).slice(0, 15).map(x => clean(x, 100));
-  const access = clean(book.ebook_access, 40);
-  const key = clean(book.key, 120);
+function fromOpenLibrary(item) {
+  const title = clean(item.title, 240);
+  const author = clean((item.author_name || []).join(", "));
+  const subjects = (item.subject || []).slice(0, 15).map(x => clean(x, 100));
+  const access = clean(item.ebook_access, 40);
+  const key = clean(item.key, 120);
 
   return {
     id: "ol_" + hash(key || title + author),
     source: "Open Library",
     title,
     author,
-    year: book.first_publish_year || null,
+    year: item.first_publish_year || null,
     subjects,
-    language: (book.language || []).slice(0, 5),
-    link: key ? "https://openlibrary.org" + key : "",
+    language: (item.language || []).slice(0, 8),
     openUrl: key ? "https://openlibrary.org" + key : "",
-    coverUrl: book.cover_i
-      ? `https://covers.openlibrary.org/b/id/${book.cover_i}-M.jpg`
+    coverUrl: item.cover_i
+      ? `https://covers.openlibrary.org/b/id/${item.cover_i}-M.jpg`
       : "",
     canReadOnline: Boolean(
-      book.has_fulltext || access === "public" || access === "borrowable"
+      item.has_fulltext || access === "public" || access === "borrowable"
     ),
     downloadAllowed: access === "public",
     accessNote: access === "public"
-      ? "Manbada ochiq kirish belgisi bor."
-      : "O‘qish va yuklab olish huquqini manbaning o‘zida tekshiring."
+      ? "Manbada ochiq kirish belgisi bor; foydalanish huquqini manbaning o‘zida tekshiring."
+      : access === "borrowable"
+        ? "Faqat manba ruxsat bergan qarzga olish/o‘qish tartibida."
+        : "Bu nusxaning onlayn o‘qish imkoniyati cheklangan bo‘lishi mumkin. Boshqa nashrlarini tekshiring."
   };
 }
 
 function fromGoogleBooks(item) {
   const info = item.volumeInfo || {};
   const access = item.accessInfo || {};
+  const title = clean(info.title, 240);
   const links = [];
 
   if (access.pdf?.isAvailable && access.pdf.downloadLink) {
     links.push({ format: "PDF", url: access.pdf.downloadLink });
   }
-
   if (access.epub?.isAvailable && access.epub.downloadLink) {
     links.push({ format: "EPUB", url: access.epub.downloadLink });
   }
 
   const view = clean(access.viewability, 40);
-  const title = clean(info.title, 240);
   const openUrl = clean(info.previewLink, 500) ||
     `https://books.google.com/books?id=${encodeURIComponent(item.id)}`;
 
@@ -112,68 +122,143 @@ function fromGoogleBooks(item) {
     subjects: (info.categories || []).slice(0, 15).map(x => clean(x, 100)),
     description: clean(info.description, 700),
     language: [clean(info.language, 10)].filter(Boolean),
-    link: openUrl,
     openUrl,
     coverUrl: clean(info.imageLinks?.thumbnail, 500).replace(/^http:/, "https:"),
     canReadOnline: view === "ALL_PAGES" || view === "PARTIAL",
     downloadAllowed: links.length > 0,
     downloadLinks: links,
     accessNote: links.length
-      ? "Google Books yuklab olish havolasini berdi."
-      : "Yuklab olish imkoniyati manba cheklovlariga bog‘liq."
+      ? "Google Books PDF/EPUB havolasini berdi."
+      : view === "NO_PAGES"
+        ? "Kitob sahifalari ochiq emas; boshqa nashrini qidiring."
+        : "Ko‘rish yoki yuklab olish imkoniyati manba cheklovlariga bog‘liq."
   };
 }
 
-async function searchBooks(queryValue) {
+// O'zbekcha fan nomlariga xalqaro kataloglarda ishlatiladigan atamalarni qo'shadi.
+// Asosiy foydalanuvchi so'rovi har doim qidiruvda qoladi.
+function makeSearchTerms(query) {
+  const normalized = query.toLowerCase().replace(/\s+/g, " ").trim();
+  const terms = [query];
+
+  const dictionary = [
+    { keys: ["odam anatomiyasi", "inson anatomiyasi"], values: ["human anatomy", "anatomy textbook"] },
+    { keys: ["anatomiya"], values: ["anatomy textbook"] },
+    { keys: ["ingliz grammatikasi", "ingliz tili grammatikasi"], values: ["English grammar", "English grammar textbook"] },
+    { keys: ["ingliz tili"], values: ["English language learning", "English language textbook"] },
+    { keys: ["biologiya"], values: ["biology textbook"] },
+    { keys: ["kimyo"], values: ["chemistry textbook"] },
+    { keys: ["fizika"], values: ["physics textbook"] },
+    { keys: ["matematika"], values: ["mathematics textbook", "math textbook"] },
+    { keys: ["tarix"], values: ["history textbook"] },
+    { keys: ["geografiya"], values: ["geography textbook"] },
+    { keys: ["informatika"], values: ["computer science textbook"] },
+    { keys: ["dasturlash"], values: ["programming textbook"] },
+    { keys: ["adabiyot"], values: ["literature textbook"] },
+    { keys: ["iqtisodiyot"], values: ["economics textbook"] },
+    { keys: ["fonetika"], values: ["phonetics textbook"] },
+    { keys: ["tilshunoslik"], values: ["linguistics textbook"] }
+  ];
+
+  for (const entry of dictionary) {
+    if (entry.keys.some(key => normalized.includes(key))) {
+      terms.push(...entry.values);
+    }
+  }
+
+  return [...new Set(terms)].slice(0, 3);
+}
+
+function relevance(book, query) {
+  const q = query.toLowerCase();
+  const title = (book.title || "").toLowerCase();
+  const author = (book.author || "").toLowerCase();
+  const subjects = (book.subjects || []).join(" ").toLowerCase();
+  const description = (book.description || "").toLowerCase();
+  const tokens = [...new Set(q.split(/[^\p{L}\p{N}]+/u).filter(x => x.length > 1))];
+
+  let score = 0;
+  if (title === q) score += 30;
+  else if (title.includes(q)) score += 18;
+
+  for (const token of tokens) {
+    if (title.includes(token)) score += 6;
+    if (subjects.includes(token)) score += 3;
+    if (description.includes(token)) score += 1;
+    if (author.includes(token)) score += 1;
+  }
+
+  if (book.canReadOnline) score += 2;
+  return score;
+}
+
+async function search(queryValue) {
   const query = clean(queryValue, 160);
 
   if (query.length < 2) {
-    return { books: [], message: "Kamida 2 ta belgi kiriting." };
+    return { books: [], totalFound: 0, message: "Kamida 2 ta belgi kiriting." };
   }
 
-  if (isBlocked([query])) {
+  if (blocked([query])) {
     return {
       books: [],
+      totalFound: 0,
       blocked: true,
       message: "Bu mavzu kutubxona qoidalariga ko‘ra qidiruvdan chiqarilgan."
     };
   }
 
-  const encoded = encodeURIComponent(query);
+  const terms = makeSearchTerms(query);
+  const jobs = [];
 
-  const results = await Promise.allSettled([
-    getJson(
-      `https://openlibrary.org/search.json?q=${encoded}&limit=20&fields=key,title,author_name,first_publish_year,subject,language,cover_i,ebook_access,has_fulltext`
-    ),
-    getJson(
-      `https://www.googleapis.com/books/v1/volumes?q=${encoded}&maxResults=20&printType=books`
-    )
-  ]);
+  for (const term of terms) {
+    const encoded = encodeURIComponent(term);
+    jobs.push({
+      source: "openlibrary",
+      promise: getJson(
+        `https://openlibrary.org/search.json?q=${encoded}&limit=40&fields=key,title,author_name,first_publish_year,subject,language,cover_i,ebook_access,has_fulltext`
+      )
+    });
+    jobs.push({
+      source: "google",
+      promise: getJson(
+        `https://www.googleapis.com/books/v1/volumes?q=${encoded}&maxResults=40&printType=books`
+      )
+    });
+  }
 
-  const books = [];
+  const responses = await Promise.allSettled(jobs.map(job => job.promise));
+  const collected = [];
+  let successfulRequests = 0;
 
-  if (results[0].status === "fulfilled") {
-    for (const item of results[0].value.docs || []) {
-      const book = fromOpenLibrary(item);
-      if (book.title && !isBlocked([book.title, book.author, ...book.subjects])) {
-        books.push(book);
+  for (let i = 0; i < responses.length; i++) {
+    const response = responses[i];
+    if (response.status !== "fulfilled") continue;
+    successfulRequests++;
+
+    if (jobs[i].source === "openlibrary") {
+      for (const item of response.value.docs || []) {
+        const book = fromOpenLibrary(item);
+        if (book.title && !blocked([book.title, book.author, ...book.subjects])) {
+          collected.push(book);
+        }
+      }
+    } else {
+      for (const item of response.value.items || []) {
+        const book = fromGoogleBooks(item);
+        if (book.title && !blocked([
+          book.title, book.author, ...book.subjects, book.description
+        ])) {
+          collected.push(book);
+        }
       }
     }
   }
 
-  if (results[1].status === "fulfilled") {
-    for (const item of results[1].value.items || []) {
-      const book = fromGoogleBooks(item);
-      if (book.title && !isBlocked([
-        book.title, book.author, ...(book.subjects || []), book.description
-      ])) {
-        books.push(book);
-      }
-    }
-  }
-
-  if (!books.length && results.every(x => x.status === "rejected")) {
-    const error = new Error("Kitob manbalari hozir javob bermayapti.");
+  if (!successfulRequests) {
+    const error = new Error(
+      "Open Library va Google Books hozir javob bermadi. Internetni tekshirib, birozdan keyin qayta urinib ko‘ring."
+    );
     error.status = 502;
     throw error;
   }
@@ -181,20 +266,28 @@ async function searchBooks(queryValue) {
   const unique = [];
   const seen = new Set();
 
-  for (const book of books) {
-    const key = (book.title + "|" + book.author).toLowerCase();
-    if (!seen.has(key)) {
-      seen.add(key);
-      unique.push(book);
-    }
+  for (const book of collected) {
+    const key = (book.title + "|" + book.author).toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    unique.push(book);
   }
 
+  unique.sort((a, b) =>
+    relevance(b, query) - relevance(a, query) ||
+    Number(b.canReadOnline) - Number(a.canReadOnline) ||
+    String(a.title).localeCompare(String(b.title))
+  );
+
   return {
-    books: unique.slice(0, 30),
+    books: unique.slice(0, 40),
+    totalFound: unique.length,
     sources: [
       { name: "Open Library", url: "https://openlibrary.org/" },
       { name: "Google Books", url: "https://books.google.com/" }
-    ]
+    ],
+    note: "Natijalar bir nechta qidiruv va manbadan yig‘ildi. Onlayn o‘qish yoki yuklab olish imkoniyati har bir kitob sahifasida tekshiriladi."
   };
 }
 
@@ -203,7 +296,7 @@ async function redis(command, ...args) {
   const token = process.env.UPSTASH_REDIS_REST_TOKEN;
 
   if (!url || !token) {
-    const error = new Error("Kitoblarni saqlash bazasi ulanmagan.");
+    const error = new Error("Saqlash bazasi ulanmagan: Upstash Redis kalitlari kerak.");
     error.status = 503;
     throw error;
   }
@@ -214,56 +307,39 @@ async function redis(command, ...args) {
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json"
     },
-    body: JSON.stringify([command, ...args])
+    body: JSON.stringify([command, ...args]),
+    signal: AbortSignal.timeout(10000)
   });
 
   const data = await response.json();
-
   if (!response.ok || data.error) {
     throw new Error(data.error || "Saqlash bazasi xatosi.");
   }
-
   return data.result;
 }
 
-const userKey = userId => "idrox:library:" + hash(userId);
+const userKey = id => "idrox:library:" + hash(id);
 
-async function readBody(req) {
-  if (req.body && typeof req.body === "object") return req.body;
-
-  if (typeof req.body === "string") {
-    try { return JSON.parse(req.body); }
-    catch { return {}; }
-  }
-
-  return {};
-}
-
-export default async function handler(req, res) {
-  Object.entries(CORS).forEach(([k, v]) => res.setHeader(k, v));
-
+export default async function handler(req) {
   if (req.method === "OPTIONS") {
-    return res.status(204).end();
-  }
-
-  if (!["GET", "POST"].includes(req.method)) {
-    return sendJson(res, { error: "Faqat GET yoki POST mumkin." }, 405);
+    return new Response(null, { status: 204, headers: CORS });
   }
 
   try {
     const body = req.method === "GET"
-      ? (req.query || {})
-      : await readBody(req);
+      ? Object.fromEntries(new URL(req.url).searchParams.entries())
+      : (req.body && typeof req.body === "object"
+          ? req.body
+          : await req.json().catch(() => ({})));
 
     const action = clean(body.action || "search", 30).toLowerCase();
 
     if (action === "search") {
-      const result = await searchBooks(body.q || body.query || "");
-      return sendJson(res, { success: true, ...result });
+      return json({ success: true, ...(await search(body.q || body.query || "")) });
     }
 
     if (req.method !== "POST") {
-      return sendJson(res, { error: "Bu amal uchun POST kerak." }, 405);
+      return json({ error: "Bu amal uchun POST kerak." }, 405);
     }
 
     if (action === "save") {
@@ -272,11 +348,10 @@ export default async function handler(req, res) {
       const days = Math.max(1, Math.min(30, Number(body.days) || 7));
 
       if (!userId || !book || !clean(book.id, 180) || !clean(book.title, 240)) {
-        return sendJson(res, { error: "userId va kitob ma’lumoti kerak." }, 400);
+        return json({ error: "userId va kitob ma’lumoti kerak." }, 400);
       }
-
-      if (isBlocked([book.title, book.author, ...(book.subjects || [])])) {
-        return sendJson(res, { error: "Bu kitob kutubxona qoidalariga mos emas." }, 403);
+      if (blocked([book.title, book.author, ...(book.subjects || [])])) {
+        return json({ error: "Bu kitob kutubxona qoidalariga mos emas." }, 403);
       }
 
       const now = Date.now();
@@ -294,53 +369,43 @@ export default async function handler(req, res) {
         "EX",
         days * 86400
       );
-
-      return sendJson(res, { saved: true, book: entry });
+      return json({ saved: true, book: entry });
     }
 
     if (action === "list") {
       const userId = clean(body.userId, 120);
-      if (!userId) return sendJson(res, { error: "userId kerak." }, 400);
+      if (!userId) return json({ error: "userId kerak." }, 400);
 
       const keys = await redis("KEYS", `${userKey(userId)}:*`);
-
-      if (!Array.isArray(keys) || !keys.length) {
-        return sendJson(res, { books: [] });
-      }
+      if (!Array.isArray(keys) || !keys.length) return json({ books: [] });
 
       const values = await Promise.all(keys.map(key => redis("GET", key)));
-      const books = values
-        .filter(Boolean)
-        .map(value => {
-          try { return JSON.parse(value); }
-          catch { return null; }
-        })
-        .filter(Boolean);
-
-      return sendJson(res, { books });
+      return json({
+        books: values.filter(Boolean).map(value => {
+          try { return JSON.parse(value); } catch { return null; }
+        }).filter(Boolean)
+      });
     }
 
     if (action === "delete") {
       const userId = clean(body.userId, 120);
       const bookId = clean(body.bookId, 180);
-
       if (!userId || !bookId) {
-        return sendJson(res, { error: "userId va bookId kerak." }, 400);
+        return json({ error: "userId va bookId kerak." }, 400);
       }
 
       await redis("DEL", `${userKey(userId)}:${bookId}`);
-      return sendJson(res, { deleted: true });
+      return json({ deleted: true });
     }
 
-    return sendJson(res, { error: "Noma’lum amal." }, 400);
+    return json({ error: "Noma’lum amal: search, save, list, delete." }, 400);
 
   } catch (error) {
     console.error("IDROX library API:", error);
-
-    return sendJson(res, {
+    return json({
       error: error.message || "Kutubxona serverida xatolik.",
       code: error.status === 503 ? "STORAGE_NOT_CONFIGURED" : "LIBRARY_ERROR"
     }, error.status || 500);
   }
-}
-  
+    }
+          

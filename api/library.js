@@ -1,14 +1,10 @@
 
 // IDROX AI — Kutubxona API (Vercel Serverless Function)
-// GET  /api/library?action=search&q=biology
-// POST { action:"search", q:"biology" }
-// POST { action:"save", userId:"...", days:7, book:{...} }
-// POST { action:"list", userId:"..." }
-// POST { action:"delete", userId:"...", bookId:"..." }
-//
-// Qidiruv Open Library va Google Books orqali ishlaydi.
-// Qidiruv uchun alohida API kaliti kerak emas.
-// Kitoblarni saqlash uchun ixtiyoriy Upstash Redis kalitlari kerak.
+// Qidiruv manbalari: Open Library, Google Books, Internet Archive.
+// GET /api/library?action=search&q=biology
+// POST {action:"save",userId:"...",days:7,book:{...}}
+// POST {action:"list",userId:"..."}
+// POST {action:"delete",userId:"...",bookId:"..."}
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -26,18 +22,17 @@ const clean = (value, max = 180) =>
   typeof value === "string" ? value.trim().slice(0, max) : "";
 
 const blockedTerms = [
-  "religion", "religious", "islam", "islamic", "muslim", "quran", "koran",
-  "hadith", "bible", "christian", "christianity", "judaism", "jewish",
-  "hindu", "hinduism", "buddhism", "buddhist", "tafsir", "fiqh",
-  "theology", "prayer", "worship", "diniy", "dini", "islom", "islomiy",
-  "qur'on", "quron", "hadis", "bibliya", "xristian", "yahudiy",
-  "buddizm", "hinduizm", "dinshunoslik", "politics", "political",
-  "politician", "government", "election", "parliament", "president",
-  "party politics", "ideology", "communism", "socialism", "nationalism",
-  "fascism", "democracy", "geopolitics", "siyosat", "siyosiy", "saylov",
-  "parlament", "prezident", "hukumat", "mafkur", "kommunizm",
-  "sotsializm", "fashizm", "terrorism", "terrorist propaganda",
-  "violent extremism", "extremist propaganda", "terrorizm", "ekstremizm"
+  "religion","religious","islam","islamic","muslim","quran","koran","hadith",
+  "bible","christian","christianity","judaism","jewish","hindu","hinduism",
+  "buddhism","buddhist","tafsir","fiqh","theology","prayer","worship",
+  "diniy","dini","islom","islomiy","qur'on","quron","hadis","bibliya",
+  "xristian","yahudiy","buddizm","hinduizm","dinshunoslik",
+  "politics","political","politician","government","election","parliament",
+  "president","party politics","ideology","communism","socialism",
+  "nationalism","fascism","democracy","geopolitics","siyosat","siyosiy",
+  "saylov","parlament","prezident","hukumat","mafkur","kommunizm",
+  "sotsializm","fashizm","terrorism","terrorist propaganda",
+  "violent extremism","extremist propaganda","terrorizm","ekstremizm"
 ];
 
 function blocked(parts) {
@@ -79,7 +74,7 @@ function fromOpenLibrary(item) {
     author,
     year: item.first_publish_year || null,
     subjects,
-    language: (item.language || []).slice(0, 8),
+    language: (item.language || []).slice(0, 5),
     openUrl: key ? "https://openlibrary.org" + key : "",
     coverUrl: item.cover_i
       ? `https://covers.openlibrary.org/b/id/${item.cover_i}-M.jpg`
@@ -92,7 +87,7 @@ function fromOpenLibrary(item) {
       ? "Manbada ochiq kirish belgisi bor; foydalanish huquqini manbaning o‘zida tekshiring."
       : access === "borrowable"
         ? "Faqat manba ruxsat bergan qarzga olish/o‘qish tartibida."
-        : "Bu nusxaning onlayn o‘qish imkoniyati cheklangan bo‘lishi mumkin. Boshqa nashrlarini tekshiring."
+        : "Onlayn o‘qish va yuklab olish shartlarini manbada tekshiring."
   };
 }
 
@@ -110,9 +105,6 @@ function fromGoogleBooks(item) {
   }
 
   const view = clean(access.viewability, 40);
-  const openUrl = clean(info.previewLink, 500) ||
-    `https://books.google.com/books?id=${encodeURIComponent(item.id)}`;
-
   return {
     id: "gb_" + clean(item.id, 100),
     source: "Google Books",
@@ -122,25 +114,50 @@ function fromGoogleBooks(item) {
     subjects: (info.categories || []).slice(0, 15).map(x => clean(x, 100)),
     description: clean(info.description, 700),
     language: [clean(info.language, 10)].filter(Boolean),
-    openUrl,
+    openUrl: clean(info.previewLink, 500) ||
+      `https://books.google.com/books?id=${encodeURIComponent(item.id)}`,
     coverUrl: clean(info.imageLinks?.thumbnail, 500).replace(/^http:/, "https:"),
     canReadOnline: view === "ALL_PAGES" || view === "PARTIAL",
     downloadAllowed: links.length > 0,
     downloadLinks: links,
     accessNote: links.length
       ? "Google Books PDF/EPUB havolasini berdi."
-      : view === "NO_PAGES"
-        ? "Kitob sahifalari ochiq emas; boshqa nashrini qidiring."
-        : "Ko‘rish yoki yuklab olish imkoniyati manba cheklovlariga bog‘liq."
+      : "Ko‘rish yoki yuklab olish imkoniyati manba cheklovlariga bog‘liq."
   };
 }
 
-// O'zbekcha fan nomlariga xalqaro kataloglarda ishlatiladigan atamalarni qo'shadi.
-// Asosiy foydalanuvchi so'rovi har doim qidiruvda qoladi.
+// Internet Archive katalogidan kitob va boshqa matnli materiallarni oladi.
+// Bu API uchun alohida kalit talab qilinmaydi.
+function fromInternetArchive(item) {
+  const identifier = clean(item.identifier, 180);
+  const title = clean(item.title, 240);
+  const creator = Array.isArray(item.creator)
+    ? item.creator.map(x => clean(x, 100)).join(", ")
+    : clean(item.creator, 180);
+
+  return {
+    id: "ia_" + identifier,
+    source: "Internet Archive",
+    title,
+    author: creator,
+    year: clean(item.date, 20),
+    subjects: Array.isArray(item.subject)
+      ? item.subject.slice(0, 12).map(x => clean(x, 100))
+      : [clean(item.subject, 100)].filter(Boolean),
+    language: [clean(item.language, 30)].filter(Boolean),
+    description: clean(item.description, 700),
+    openUrl: identifier ? `https://archive.org/details/${encodeURIComponent(identifier)}` : "",
+    coverUrl: identifier ? `https://archive.org/services/img/${encodeURIComponent(identifier)}` : "",
+    // Katalog natijasi o'zi kitobni o'qish mumkinligini kafolatlamaydi.
+    canReadOnline: false,
+    downloadAllowed: false,
+    accessNote: "O‘qish yoki yuklab olish mumkinligini Internet Archive sahifasida tekshiring. Ayrim materiallar qarzga beriladi yoki cheklangan bo‘ladi."
+  };
+}
+
 function makeSearchTerms(query) {
   const normalized = query.toLowerCase().replace(/\s+/g, " ").trim();
   const terms = [query];
-
   const dictionary = [
     { keys: ["odam anatomiyasi", "inson anatomiyasi"], values: ["human anatomy", "anatomy textbook"] },
     { keys: ["anatomiya"], values: ["anatomy textbook"] },
@@ -165,7 +182,6 @@ function makeSearchTerms(query) {
       terms.push(...entry.values);
     }
   }
-
   return [...new Set(terms)].slice(0, 3);
 }
 
@@ -187,18 +203,15 @@ function relevance(book, query) {
     if (description.includes(token)) score += 1;
     if (author.includes(token)) score += 1;
   }
-
   if (book.canReadOnline) score += 2;
   return score;
 }
 
 async function search(queryValue) {
   const query = clean(queryValue, 160);
-
   if (query.length < 2) {
     return { books: [], totalFound: 0, message: "Kamida 2 ta belgi kiriting." };
   }
-
   if (blocked([query])) {
     return {
       books: [],
@@ -213,16 +226,38 @@ async function search(queryValue) {
 
   for (const term of terms) {
     const encoded = encodeURIComponent(term);
+
     jobs.push({
       source: "openlibrary",
       promise: getJson(
-        `https://openlibrary.org/search.json?q=${encoded}&limit=40&fields=key,title,author_name,first_publish_year,subject,language,cover_i,ebook_access,has_fulltext`
+        `https://openlibrary.org/search.json?q=${encoded}&limit=30&fields=key,title,author_name,first_publish_year,subject,language,cover_i,ebook_access,has_fulltext`
       )
     });
+
     jobs.push({
       source: "google",
       promise: getJson(
-        `https://www.googleapis.com/books/v1/volumes?q=${encoded}&maxResults=40&printType=books`
+        `https://www.googleapis.com/books/v1/volumes?q=${encoded}&maxResults=30&printType=books`
+      )
+    });
+
+    // Internet Archive: faqat texts turidagi materiallarni qidiradi.
+    const archiveParams = new URLSearchParams();
+    archiveParams.set("q", `(${term}) AND mediatype:texts`);
+    for (const field of [
+      "identifier", "title", "creator", "date",
+      "description", "language", "subject"
+    ]) {
+      archiveParams.append("fl[]", field);
+    }
+    archiveParams.set("rows", "30");
+    archiveParams.set("page", "1");
+    archiveParams.set("output", "json");
+
+    jobs.push({
+      source: "archive",
+      promise: getJson(
+        `https://archive.org/advancedsearch.php?${archiveParams.toString()}`
       )
     });
   }
@@ -243,10 +278,20 @@ async function search(queryValue) {
           collected.push(book);
         }
       }
-    } else {
+    } else if (jobs[i].source === "google") {
       for (const item of response.value.items || []) {
         const book = fromGoogleBooks(item);
         if (book.title && !blocked([
+          book.title, book.author, ...book.subjects, book.description
+        ])) {
+          collected.push(book);
+        }
+      }
+    } else {
+      const docs = response.value.response?.docs || [];
+      for (const item of docs) {
+        const book = fromInternetArchive(item);
+        if (book.title && book.openUrl && !blocked([
           book.title, book.author, ...book.subjects, book.description
         ])) {
           collected.push(book);
@@ -257,7 +302,7 @@ async function search(queryValue) {
 
   if (!successfulRequests) {
     const error = new Error(
-      "Open Library va Google Books hozir javob bermadi. Internetni tekshirib, birozdan keyin qayta urinib ko‘ring."
+      "Kitob qidiruv manbalari hozir javob bermadi. Birozdan keyin qayta urinib ko‘ring."
     );
     error.status = 502;
     throw error;
@@ -285,9 +330,10 @@ async function search(queryValue) {
     totalFound: unique.length,
     sources: [
       { name: "Open Library", url: "https://openlibrary.org/" },
-      { name: "Google Books", url: "https://books.google.com/" }
+      { name: "Google Books", url: "https://books.google.com/" },
+      { name: "Internet Archive", url: "https://archive.org/" }
     ],
-    note: "Natijalar bir nechta qidiruv va manbadan yig‘ildi. Onlayn o‘qish yoki yuklab olish imkoniyati har bir kitob sahifasida tekshiriladi."
+    note: "Natijalar uchta manbadan yig‘ildi. O‘qish yoki yuklab olish huquqini har bir kitob sahifasida tekshiring."
   };
 }
 
@@ -307,8 +353,7 @@ async function redis(command, ...args) {
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json"
     },
-    body: JSON.stringify([command, ...args]),
-    signal: AbortSignal.timeout(10000)
+    body: JSON.stringify([command, ...args])
   });
 
   const data = await response.json();
@@ -407,5 +452,5 @@ export default async function handler(req) {
       code: error.status === 503 ? "STORAGE_NOT_CONFIGURED" : "LIBRARY_ERROR"
     }, error.status || 500);
   }
-    }
-          
+          }
+  

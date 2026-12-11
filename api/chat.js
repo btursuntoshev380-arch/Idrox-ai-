@@ -1,265 +1,199 @@
 
 export default async function handler(req, res) {
-  // CORS
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-
-  if (req.method === "OPTIONS") {
-    return res.status(200).end();
-  }
-
   if (req.method !== "POST") {
-    return res.status(405).json({
-      error: "Faqat POST so'rovi qabul qilinadi."
-    });
+    res.setHeader("Allow", "POST");
+    return res.status(405).json({ error: "Faqat POST so'rovi qabul qilinadi." });
   }
+
+  const sendError = (status, message) =>
+    res.status(status).json({ error: message });
 
   try {
-    const body = typeof req.body === "string"
-      ? JSON.parse(req.body)
-      : (req.body || {});
+    const apiKey = process.env.GEMINI_API_KEY;
+    const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 
-    const message = String(
-      body.message || body.prompt || body.text || ""
-    ).trim();
-
-    if (!message) {
-      return res.status(400).json({
-        error: "Xabar bo'sh."
-      });
+    if (!apiKey) {
+      return sendError(500, "GEMINI_API_KEY sozlanmagan. Vercel sozlamalarini tekshiring.");
     }
 
-    const history = Array.isArray(body.history)
-      ? body.history.slice(-12)
-      : [];
+    let body = req.body;
+    if (typeof body === "string") {
+      try {
+        body = JSON.parse(body);
+      } catch {
+        return sendError(400, "So'rov JSON formatida emas.");
+      }
+    }
+    body = body && typeof body === "object" ? body : {};
 
-    const systemPrompt = `
-Sen IDROX AI nomli aqlli yordamchisan.
+    const message = String(body.message || body.prompt || body.text || "").trim();
+    if (!message) return sendError(400, "Xabar bo'sh.");
+    if (message.length > 20000) {
+      return sendError(413, "Xabar juda uzun. Iltimos, qisqartiring.");
+    }
 
-Qoidalar:
-1. Foydalanuvchiga uning tilida javob ber.
-2. Savolni to'g'ri tushun va aniq javob ber.
-3. Keraksiz umumiy gaplarni yozma.
-4. Bilmagan ma'lumotingni to'qib chiqarma.
-5. Matematik masalalarni bosqichma-bosqich yech.
-6. Dasturlash savollarida ishlaydigan kod ber.
-7. Dolzarb ma'lumotlarda internet qidiruvidan foydalan.
-8. Muhim faktlar uchun manbalarni ko'rsat.
-9. Javobni tushunarli va tartibli yoz.
-`;
+    const language = String(body.lang || "uz").slice(0, 12);
+    const mode = body.mode === "task" ? "task" : "chat";
 
-    const geminiKey = process.env.GEMINI_API_KEY;
-    const openRouterKey = process.env.OPENROUTER_API_KEY;
+    const rawHistory = Array.isArray(body.history) ? body.history.slice(-20) : [];
+    const contents = [];
 
-    const geminiModel =
-      process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+    for (const item of rawHistory) {
+      if (!item || !["user", "assistant", "model"].includes(item.role)) continue;
 
-    const openRouterModel =
-      process.env.OPENROUTER_MODEL || "openrouter/auto:online";
+      const role = item.role === "assistant" ? "model" : item.role;
+      const text = String(item.content || item.text || "").trim().slice(0, 12000);
+      if (!text) continue;
 
-    const contents = history
-      .map(item => {
-        const role =
-          item.role === "assistant" ||
-          item.role === "model"
-            ? "model"
-            : "user";
+      const previous = contents[contents.length - 1];
 
-        const text = String(
-          item.content || item.text || item.message || ""
-        ).trim();
+      if (previous && previous.role === role) {
+        previous.parts[0].text += "\n\n" + text;
+      } else {
+        contents.push({ role, parts: [{ text }] });
+      }
+    }
 
-        if (!text) return null;
+    const last = contents[contents.length - 1];
 
-        return {
-          role,
-          parts: [{ text }]
-        };
-      })
-      .filter(Boolean);
+    if (!last || last.role !== "user" || last.parts[0].text !== message) {
+      if (last && last.role === "user") {
+        last.parts[0].text += "\n\n" + message;
+      } else {
+        contents.push({ role: "user", parts: [{ text: message }] });
+      }
+    }
 
-    contents.push({
-      role: "user",
-      parts: [{ text: message }]
-    });
+    if (contents[0]?.role === "model") contents.shift();
 
-    const messages = [
-      { role: "system", content: systemPrompt },
-      ...history.map(item => ({
-        role:
-          item.role === "assistant" ||
-          item.role === "model"
-            ? "assistant"
-            : "user",
-        content: String(
-          item.content || item.text || item.message || ""
-        ).trim()
-      })).filter(item => item.content),
-      { role: "user", content: message }
+    const taskInstruction = mode === "task"
+      ? "\nFoydalanuvchi Vazifa rejimida. Topshiriqni bosqichma-bosqich, tartibli va natijaga yo'naltirilgan holda bajar. Kerak bo'lsa reja va yakuniy natijani ber."
+      : "";
+
+    const systemInstruction = {
+      parts: [{
+        text: `Sen IDROX AI nomli aqlli, bilimli va samimiy yordamchisan.
+Foydalanuvchining savoliga to'g'ridan-to'g'ri javob ber.
+Javob tilini foydalanuvchi yozgan tilga mosla; tanlangan interfeys tili: ${language}.
+Oldingi suhbatni hisobga ol. "Qisqartir" desa, oldingi javobni qisqartir.
+Mavzuga aloqasiz gaplar va tayyor shablonlardan foydalanma.
+Murakkab mavzularni sodda tushuntir. Bilmagan narsangni to'qima.
+Google Search vositasi mavjud bo'lsa, dolzarb ma'lumot kerak bo'lgan savollarda undan foydalan.
+Qidiruv natijasi yetarli bo'lmasa, buni ochiq ayt. Hech qachon manba yoki havolani to'qima.
+Javoblarni aniq, mazmunli va tushunarli yoz.${taskInstruction}`
+      }]
+    };
+
+    const url =
+      "https://generativelanguage.googleapis.com/v1beta/models/" +
+      encodeURIComponent(model) +
+      ":generateContent?key=" +
+      encodeURIComponent(apiKey);
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 85000);
+
+    let response;
+
+    try {
+      response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          systemInstruction,
+          contents,
+          tools: [{ google_search: {} }],
+          generationConfig: {
+            temperature: 0.4,
+            topP: 0.9,
+            maxOutputTokens: 4096
+          }
+        })
+      });
+    } finally {
+      clearTimeout(timeout);
+    }
+
+    let data;
+
+    try {
+      data = await response.json();
+    } catch {
+      return sendError(502, "Gemini serveridan noto'g'ri javob keldi.");
+    }
+
+    if (!response.ok) {
+      const providerMessage =
+        data?.error?.message || "Gemini xizmatida xatolik.";
+
+      console.error("Gemini API", response.status, providerMessage);
+
+      const safeMessage =
+        response.status === 401 || response.status === 403
+          ? "Gemini API kaliti noto'g'ri yoki ruxsati yo'q. Vercel sozlamalarini tekshiring."
+          : response.status === 429
+            ? "Gemini so'rov limiti tugagan. Biroz kutib qayta urinib ko'ring."
+            : response.status === 404
+              ? "Tanlangan Gemini modeli topilmadi. GEMINI_MODEL qiymatini tekshiring."
+              : "Gemini xizmati hozir javob bermadi. Birozdan keyin qayta urinib ko'ring.";
+
+      return sendError(502, safeMessage);
+    }
+
+    const candidate = data?.candidates?.[0];
+
+    const reply = (candidate?.content?.parts || [])
+      .map(part => typeof part.text === "string" ? part.text : "")
+      .join("")
+      .trim();
+
+    if (!reply) {
+      const reason = candidate?.finishReason;
+      console.warn("Gemini bo'sh javob qaytardi:", reason || "unknown");
+
+      return sendError(
+        502,
+        reason === "SAFETY"
+          ? "Bu so'rov xavfsizlik cheklovlari sababli bajarilmadi. Boshqacha so'rab ko'ring."
+          : "Gemini bo'sh javob qaytardi. Qayta urinib ko'ring."
+      );
+    }
+
+    const grounding = candidate?.groundingMetadata || {};
+
+    const sources = (grounding.groundingChunks || [])
+      .map(chunk => chunk.web)
+      .filter(web => web && web.uri)
+      .map(web => ({
+        title: web.title || "Internet manbasi",
+        url: web.uri
+      }));
+
+    const uniqueSources = [
+      ...new Map(sources.map(source => [source.url, source])).values()
     ];
 
-    let geminiError = "Gemini kaliti sozlanmagan.";
-
-    // 1. AVVAL GEMINI
-    if (geminiKey) {
-      try {
-        const url =
-          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent?key=${encodeURIComponent(geminiKey)}`;
-
-        const response = await fetch(url, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            systemInstruction: {
-              parts: [{ text: systemPrompt }]
-            },
-            contents,
-            tools: [
-              { google_search: {} }
-            ],
-            generationConfig: {
-              temperature: 0.7,
-              maxOutputTokens: 8192
-            }
-          }),
-          signal: AbortSignal.timeout(18000)
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          geminiError =
-            data?.error?.message ||
-            `Gemini HTTP ${response.status}`;
-          throw new Error(geminiError);
-        }
-
-        const candidate = data.candidates?.[0];
-
-        const reply = candidate?.content?.parts
-          ?.map(part => part.text || "")
-          .join("")
-          .trim();
-
-        if (!reply) {
-          throw new Error("Gemini javob qaytarmadi.");
-        }
-
-        const chunks =
-          candidate?.groundingMetadata?.groundingChunks || [];
-
-        const sources = chunks
-          .map(item => item.web)
-          .filter(item => item?.uri)
-          .map(item => ({
-            title: item.title || "Manba",
-            url: item.uri
-          }));
-
-        return res.status(200).json({
-          reply,
-          answer: reply,
-          text: reply,
-          sources,
-          provider: "Gemini"
-        });
-
-      } catch (error) {
-        geminiError = error.message || "Gemini xatosi";
-        console.error("Gemini xatosi:", geminiError);
-      }
-    }
-
-    // 2. GEMINI ISHLAMASA OPENROUTER
-    if (openRouterKey) {
-      try {
-        const response = await fetch(
-          "https://openrouter.ai/api/v1/chat/completions",
-          {
-            method: "POST",
-            headers: {
-              "Authorization": `Bearer ${openRouterKey}`,
-              "Content-Type": "application/json",
-              "HTTP-Referer":
-                "https://idrox-ai-ashen.vercel.app",
-              "X-Title": "IDROX AI"
-            },
-            body: JSON.stringify({
-              model: openRouterModel,
-              messages,
-              temperature: 0.7,
-              max_tokens: 8192
-            }),
-            signal: AbortSignal.timeout(18000)
-          }
-        );
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(
-            data?.error?.message ||
-            `OpenRouter HTTP ${response.status}`
-          );
-        }
-
-        const reply =
-          data.choices?.[0]?.message?.content;
-
-        const answer = Array.isArray(reply)
-          ? reply.map(part => part.text || "").join("")
-          : String(reply || "");
-
-        if (!answer.trim()) {
-          throw new Error("OpenRouter javob qaytarmadi.");
-        }
-
-        const sources = Array.isArray(data.citations)
-          ? data.citations.map(url => ({
-              title: "Internet manbasi",
-              url
-            }))
-          : [];
-
-        return res.status(200).json({
-          reply: answer.trim(),
-          answer: answer.trim(),
-          text: answer.trim(),
-          sources,
-          provider: "OpenRouter"
-        });
-
-      } catch (error) {
-        console.error(
-          "OpenRouter xatosi:",
-          error.message
-        );
-
-        return res.status(503).json({
-          error:
-            "Gemini va OpenRouter hozir javob bera olmadi. " +
-            "Gemini: " + geminiError +
-            " | OpenRouter: " + error.message
-        });
-      }
-    }
-
-    return res.status(503).json({
-      error:
-        "AI xizmatlari sozlanmagan yoki ishlamayapti. " +
-        "GEMINI_API_KEY va OPENROUTER_API_KEY ni tekshiring. " +
-        geminiError
+    return res.status(200).json({
+      reply,
+      answer: reply,
+      text: reply,
+      sources: uniqueSources,
+      searchUsed: uniqueSources.length > 0,
+      model
     });
 
   } catch (error) {
-    console.error("IDROX AI server xatosi:", error);
+    console.error("IDROX AI backend xatosi:", error);
 
-    return res.status(500).json({
-      error: "Server xatosi: " + error.message
-    });
+    if (error?.name === "AbortError") {
+      return sendError(504, "Gemini javobi uzoq davom etdi. Qayta urinib ko'ring.");
+    }
+
+    return sendError(
+      500,
+      "Serverda ichki xatolik yuz berdi. Vercel Logs orqali tekshirish mumkin."
+    );
   }
-}
+  }
   

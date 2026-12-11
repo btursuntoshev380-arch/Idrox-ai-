@@ -125,5 +125,14 @@ if(sb){sb.onclick=()=>{
 loadChats();applyLang();renderHistory();if(chats.length){activeChatId=chats[0].id;renderChat()}
 })();
 </script>
+
+<script>
+document.querySelectorAll('[data-feature="Kutubxona"]').forEach(button => {
+  button.addEventListener('click', function(event) {
+    event.stopImmediatePropagation();
+    window.location.href = '/library/';
+  }, true);
+});
+</script>
 </body>
 </html>

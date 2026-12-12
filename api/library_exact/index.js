@@ -34,99 +34,71 @@ export default async function handler(req, res) {
     });
   }
 
-  const books = [];
   const apiKey = process.env.GOOGLE_SEARCH_API_KEY || process.env.GOOGLE_API_KEY;
   const cx = process.env.GOOGLE_SEARCH_CX;
 
-  // 1. Google Search API: O'zbek adabiy saytlari va PDF kitoblar
-  if (apiKey && cx) {
-    try {
-      const uzQuery = `${q} (site:ziyouz.com OR site:ziyonet.uz OR site:sherlari.uz OR site:bilimlar.uz OR site:qogozcha.uz OR filetype:pdf)`;
-      const gUrl = new URL("https://www.googleapis.com/customsearch/v1");
-      gUrl.searchParams.set("key", apiKey);
-      gUrl.searchParams.set("cx", cx);
-      gUrl.searchParams.set("q", uzQuery);
-      gUrl.searchParams.set("num", "8");
-
-      const gRes = await fetch(gUrl.toString());
-      const gData = await gRes.json();
-
-      if (Array.isArray(gData.items)) {
-        for (const item of gData.items) {
-          const title = item.title || "Nomsiz manba";
-          const snippet = item.snippet || "";
-          const link = item.link || "";
-
-          if (isBlockedText(`${title} ${snippet}`)) continue;
-
-          const isPdf =
-            link.toLowerCase().endsWith(".pdf") ||
-            item.fileFormat === "PDF/Adobe Acrobat";
-
-          books.push({
-            id: `google_${Buffer.from(link).toString("base64").slice(0, 16)}`,
-            title,
-            author: item.displayLink || "O‘zbek adabiy manbasi",
-            source: item.displayLink || "Google Qidiruv",
-            description: snippet,
-            openUrl: link,
-            canReadOnline: true,
-            downloadAllowed: isPdf,
-            downloadLinks: isPdf ? [{ format: "PDF", url: link }] : [],
-            accessNote: isPdf
-              ? "To‘g‘ridan-to‘g‘ri PDF fayl topildi"
-              : "Manba sahifasida o‘qish yoki yuklab olish mumkin",
-          });
-        }
-      }
-    } catch (err) {
-      console.error("Google search error:", err);
-    }
+  if (!apiKey || !cx) {
+    return res.status(500).json({
+      error: "Serverda GOOGLE_SEARCH_API_KEY yoki GOOGLE_SEARCH_CX sozlanmagan",
+    });
   }
 
-  // 2. Open Library qidiruvi (Internet Archive olib tashlangan)
   try {
-    const olUrl = `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=6`;
-    const olRes = await fetch(olUrl);
-    const olData = await olRes.json();
+    const uzQuery = `${q} (site:ziyouz.com OR site:ziyonet.uz OR site:sherlari.uz OR site:bilimlar.uz OR site:qogozcha.uz OR filetype:pdf)`;
+    const gUrl = new URL("https://www.googleapis.com/customsearch/v1");
+    gUrl.searchParams.set("key", apiKey);
+    gUrl.searchParams.set("cx", cx);
+    gUrl.searchParams.set("q", uzQuery);
+    gUrl.searchParams.set("num", "10");
 
-    if (Array.isArray(olData.docs)) {
-      for (const doc of olData.docs) {
-        const title = doc.title || "Nomsiz kitob";
-        const author = Array.isArray(doc.author_name)
-          ? doc.author_name.join(", ")
-          : "Muallif ko‘rsatilmagan";
-        const subjects = Array.isArray(doc.subject) ? doc.subject.slice(0, 10) : [];
+    const gRes = await fetch(gUrl.toString());
+    const gData = await gRes.json();
 
-        if (isBlockedText(`${title} ${author} ${subjects.join(" ")}`)) continue;
+    if (!gRes.ok) {
+      return res.status(gRes.status).json({
+        error: gData?.error?.message || "Google qidiruv API xatosi",
+      });
+    }
 
-        const coverUrl = doc.cover_i
-          ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg`
-          : "";
+    const books = [];
+    if (Array.isArray(gData.items)) {
+      for (const item of gData.items) {
+        const title = item.title || "Nomsiz manba";
+        const snippet = item.snippet || "";
+        const link = item.link || "";
+
+        if (isBlockedText(`${title} ${snippet}`)) continue;
+
+        const isPdf =
+          link.toLowerCase().endsWith(".pdf") ||
+          item.fileFormat === "PDF/Adobe Acrobat";
 
         books.push({
-          id: doc.key || `ol_${doc.cover_i || Math.random()}`,
+          id: `google_${Buffer.from(link).toString("base64").slice(0, 16)}`,
           title,
-          author,
-          year: doc.first_publish_year || "",
-          source: "Open Library",
-          coverUrl,
-          subjects,
-          openUrl: doc.key ? `https://openlibrary.org${doc.key}` : "",
-          canReadOnline: Boolean(doc.has_fulltext),
-          downloadAllowed: false,
-          downloadLinks: [],
-          accessNote: "Open Library katalogidagi kitob sahifasi",
+          author: item.displayLink || "O‘zbek adabiy manbasi",
+          source: item.displayLink || "Google Qidiruv",
+          description: snippet,
+          openUrl: link,
+          canReadOnline: true,
+          downloadAllowed: isPdf,
+          downloadLinks: isPdf ? [{ format: "PDF", url: link }] : [],
+          accessNote: isPdf
+            ? "To‘g‘ridan-to‘g‘ri PDF fayl topildi"
+            : "Manba sahifasida o‘qish yoki yuklab olish mumkin",
         });
       }
     }
-  } catch (err) {
-    console.error("Open Library error:", err);
-  }
 
-  return res.status(200).json({
-    query: q,
-    books,
-    results: books,
-  });
-}
+    return res.status(200).json({
+      query: q,
+      books,
+      results: books,
+    });
+  } catch (err) {
+    return res.status(500).json({
+      error: "Qidiruv vaqtida tarmoq xatosi yuz berdi",
+      details: err.message,
+    });
+  }
+          }

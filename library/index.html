@@ -1,11 +1,12 @@
-
-
 <!DOCTYPE html>
 <html lang="uz">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#ffffff">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+<meta http-equiv="Pragma" content="no-cache" />
+<meta http-equiv="Expires" content="0" />
 <title>IDROX AI — Elektron kutubxona</title>
 <style>
 :root {
@@ -509,8 +510,7 @@ footer {
     results.innerHTML = "";
 
     try {
-      const url = "/api/library?action=search&q=" +
-        encodeURIComponent(q);
+      const url = "/api/library_exact?q=" + encodeURIComponent(q);
 
       const response = await fetch(url);
       const data = await response.json();
@@ -553,20 +553,19 @@ footer {
     $("searchTab").classList.remove("active");
     renderSaved();
   });
-<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-<meta http-equiv="Pragma" content="no-cache" />
-<meta http-equiv="Expires" content="0" />
 
-<script>
+  // Sahifa har safar ochilganda qidiruv maydonini tozalash
   window.addEventListener("pageshow", function (event) {
     if (event.persisted) {
       window.location.reload();
     }
+    if ($("query") && currentTab === "search") {
+      $("query").value = "";
+      results.innerHTML = "";
+      status.textContent = "Kitob qidirish uchun mavzuni yozing.";
+    }
   });
-
-  
-
+})();
 </script>
 </body>
-  </html>
-  
+</html>

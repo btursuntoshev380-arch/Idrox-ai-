@@ -1,7 +1,6 @@
-
 export default async function handler(req, res) {
   if (req.method !== "GET" && req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
+    return res.status(405).json({ error: "Faqat GET yoki POST so‘rov ruxsat etilgan" });
   }
 
   const query =
@@ -10,7 +9,7 @@ export default async function handler(req, res) {
       : String(req.query?.q || req.query?.query || "").trim();
 
   if (!query) {
-    return res.status(400).json({ error: "Qidiruv so‘rovi (q) bo‘sh bo‘lmasligi kerak" });
+    return res.status(400).json({ error: "Qidiruv so‘zini kiriting" });
   }
 
   const apiKey = process.env.GOOGLE_SEARCH_API_KEY || process.env.GOOGLE_API_KEY;
@@ -27,7 +26,7 @@ export default async function handler(req, res) {
     url.searchParams.set("key", apiKey);
     url.searchParams.set("cx", cx);
     url.searchParams.set("q", query);
-    url.searchParams.set("num", "6");
+    url.searchParams.set("num", "8");
 
     const response = await fetch(url.toString());
     const data = await response.json();
@@ -40,31 +39,28 @@ export default async function handler(req, res) {
 
     const results = Array.isArray(data.items)
       ? data.items.map((item) => ({
-          title: item.title || "",
+          title: item.title || "Nomsiz sahifa",
           link: item.link || "",
           snippet: item.snippet || "",
           displayLink: item.displayLink || "",
         }))
       : [];
 
-    const summaryText = results.length
+    const reply = results.length
       ? results
-          .map(
-            (r, i) =>
-              `${i + 1}. **${r.title}**\n${r.snippet}\n${r.link}`
-          )
+          .map((r, idx) => `${idx + 1}. **${r.title}**\n${r.snippet}\n${r.link}`)
           .join("\n\n")
-      : "Bu so‘rov bo‘yicha natija topilmadi.";
+      : "Bu so‘rov bo‘yicha internetdan natija topilmadi.";
 
     return res.status(200).json({
       query,
       results,
-      reply: summaryText,
-      text: summaryText,
+      reply,
+      text: reply,
     });
   } catch (err) {
     return res.status(500).json({
-      error: "Qidiruv vaqtida tarmoq xatosi yuz berdi",
+      error: "Qidiruv vaqtida server xatosi yuz berdi",
       details: err.message,
     });
   }

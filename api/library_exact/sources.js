@@ -1,161 +1,132 @@
-// Qo'shimcha papka: api/library_exact/sources.js
-// Manbalardan ma'lumot olish, tilni to'g'ri aniqlash, cheklov filtri va formatlash
-
-export const clean = (value, max = 180) =>
-  typeof value === "string" ? value.trim().slice(0, max) : "";
-
-export function hash(value) {
-  let h = 2166136261;
-  for (let i = 0; i < value.length; i++) {
-    h ^= value.charCodeAt(i);
-    h = Math.imul(h, 16777619);
+export default async function handler(req, res) {
+  const q = String(req.query?.q || req.body?.q || "").trim();
+  if (!q) {
+    return res.status(400).json({ error: "Qidiruv so‘zini kiriting" });
   }
-  return (h >>> 0).toString(16);
-}
 
-export async function getJson(url, timeoutMs = 7000) {
-  const response = await fetch(url, {
-    headers: {
-      "User-Agent": "IDROX-AI-Library-Exact/1.2 (mailto:support@idrox.ai)",
-      "Accept": "application/json"
-    },
-    signal: AbortSignal.timeout(timeoutMs)
+  const blocked = [
+    "religion", "religious", "islam", "islamic", "muslim",
+    "quran", "koran", "hadith", "bible", "christian",
+    "christianity", "judaism", "jewish", "hinduism",
+    "buddhism", "tafsir", "fiqh", "theology", "diniy",
+    "islom", "islomiy", "quron", "qur'on", "hadis",
+    "bibliya", "xristian", "yahudiy", "buddizm",
+    "dinshunoslik", "politics", "political", "government",
+    "election", "parliament", "president", "ideology",
+    "communism", "socialism", "fascism", "geopolitics",
+    "siyosat", "siyosiy", "saylov", "parlament",
+    "prezident", "hukumat", "mafkur", "kommunizm",
+    "sotsializm", "fashizm", "terrorizm", "ekstremizm",
+    "terrorism", "violent extremism"
+  ];
+
+  const isBlockedText = (text) => {
+    const lower = String(text || "").toLowerCase();
+    return blocked.some((w) => lower.includes(w));
+  };
+
+  if (isBlockedText(q)) {
+    return res.status(200).json({
+      query: q,
+      books: [],
+      results: [],
+      message: "Bu mavzu kutubxona qoidalariga ko‘ra taqiqlangan.",
+    });
+  }
+
+  const books = [];
+  const apiKey = process.env.GOOGLE_SEARCH_API_KEY || process.env.GOOGLE_API_KEY;
+  const cx = process.env.GOOGLE_SEARCH_CX;
+
+  // 1. Google Search API: O'zbek adabiy saytlari va PDF kitoblar
+  if (apiKey && cx) {
+    try {
+      const uzQuery = `${q} (site:ziyouz.com OR site:ziyonet.uz OR site:sherlari.uz OR site:bilimlar.uz OR site:qogozcha.uz OR filetype:pdf)`;
+      const gUrl = new URL("https://www.googleapis.com/customsearch/v1");
+      gUrl.searchParams.set("key", apiKey);
+      gUrl.searchParams.set("cx", cx);
+      gUrl.searchParams.set("q", uzQuery);
+      gUrl.searchParams.set("num", "8");
+
+      const gRes = await fetch(gUrl.toString());
+      const gData = await gRes.json();
+
+      if (Array.isArray(gData.items)) {
+        for (const item of gData.items) {
+          const title = item.title || "Nomsiz manba";
+          const snippet = item.snippet || "";
+          const link = item.link || "";
+
+          if (isBlockedText(`${title} ${snippet}`)) continue;
+
+          const isPdf =
+            link.toLowerCase().endsWith(".pdf") ||
+            item.fileFormat === "PDF/Adobe Acrobat";
+
+          books.push({
+            id: `google_${Buffer.from(link).toString("base64").slice(0, 16)}`,
+            title,
+            author: item.displayLink || "O‘zbek adabiy manbasi",
+            source: item.displayLink || "Google Qidiruv",
+            description: snippet,
+            openUrl: link,
+            canReadOnline: true,
+            downloadAllowed: isPdf,
+            downloadLinks: isPdf ? [{ format: "PDF", url: link }] : [],
+            accessNote: isPdf
+              ? "To‘g‘ridan-to‘g‘ri PDF fayl topildi"
+              : "Manba sahifasida o‘qish yoki yuklab olish mumkin",
+          });
+        }
+      }
+    } catch (err) {
+      console.error("Google search error:", err);
+    }
+  }
+
+  // 2. Open Library qidiruvi (Internet Archive olib tashlangan)
+  try {
+    const olUrl = `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=6`;
+    const olRes = await fetch(olUrl);
+    const olData = await olRes.json();
+
+    if (Array.isArray(olData.docs)) {
+      for (const doc of olData.docs) {
+        const title = doc.title || "Nomsiz kitob";
+        const author = Array.isArray(doc.author_name)
+          ? doc.author_name.join(", ")
+          : "Muallif ko‘rsatilmagan";
+        const subjects = Array.isArray(doc.subject) ? doc.subject.slice(0, 10) : [];
+
+        if (isBlockedText(`${title} ${author} ${subjects.join(" ")}`)) continue;
+
+        const coverUrl = doc.cover_i
+          ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg`
+          : "";
+
+        books.push({
+          id: doc.key || `ol_${doc.cover_i || Math.random()}`,
+          title,
+          author,
+          year: doc.first_publish_year || "",
+          source: "Open Library",
+          coverUrl,
+          subjects,
+          openUrl: doc.key ? `https://openlibrary.org${doc.key}` : "",
+          canReadOnline: Boolean(doc.has_fulltext),
+          downloadAllowed: false,
+          downloadLinks: [],
+          accessNote: "Open Library katalogidagi kitob sahifasi",
+        });
+      }
+    }
+  } catch (err) {
+    console.error("Open Library error:", err);
+  }
+
+  return res.status(200).json({
+    query: q,
+    books,
+    results: books,
   });
-  if (!response.ok) {
-    throw new Error("Manba javob bermadi: " + response.status);
-  }
-  return response.json();
-}
-
-export function newAlphabetToOldLatin(text) {
-  return (text || "")
-    .replace(/Ö/g, "O‘")
-    .replace(/ö/g, "o‘")
-    .replace(/Ğ/g, "G‘")
-    .replace(/ğ/g, "g‘")
-    .replace(/Ş/g, "Sh")
-    .replace(/ş/g, "sh")
-    .replace(/Ç/g, "Ch")
-    .replace(/ç/g, "ch")
-    .replace(/[ŮŪŬ]/g, "U")
-    .replace(/[ůūŭ]/g, "u");
-}
-
-export function latinToCyrillicUz(text) {
-  let s = newAlphabetToOldLatin(text);
-  const pairs = [
-    [/o['‘’`ʻ]/gi, "ў"], [/g['‘’`ʻ]/gi, "ғ"], [/sh/gi, "ш"], [/ch/gi, "ч"],
-    [/ng/gi, "нг"], [/ya/gi, "я"], [/yo/gi, "ё"], [/yu/gi, "ю"], [/ye/gi, "е"],
-    [/a/gi, "а"], [/b/gi, "б"], [/d/gi, "д"], [/e/gi, "э"], [/f/gi, "ф"],
-    [/g/gi, "г"], [/h/gi, "ҳ"], [/i/gi, "и"], [/j/gi, "ж"], [/k/gi, "к"],
-    [/l/gi, "л"], [/m/gi, "м"], [/n/gi, "н"], [/o/gi, "о"], [/p/gi, "п"],
-    [/q/gi, "қ"], [/r/gi, "р"], [/s/gi, "с"], [/t/gi, "т"], [/u/gi, "у"],
-    [/v/gi, "в"], [/x/gi, "х"], [/y/gi, "й"], [/z/gi, "з"]
-  ];
-  for (const [re, rep] of pairs) s = s.replace(re, rep);
-  return s;
-}
-
-const blockedTerms = [
-  "religion", "religious", "islam", "islamic", "muslim", "quran", "koran",
-  "hadith", "bible", "christian", "christianity", "judaism", "jewish",
-  "hindu", "hinduism", "buddhism", "buddhist", "tafsir", "fiqh",
-  "theology", "prayer", "worship", "diniy", "dini", "islom", "islomiy",
-  "qur'on", "quron", "hadis", "bibliya", "xristian", "yahudiy",
-  "buddizm", "hinduizm", "dinshunoslik", "politics", "political",
-  "politician", "government", "election", "parliament", "president",
-  "party politics", "ideology", "communism", "socialism", "nationalism",
-  "fascism", "democracy", "geopolitics", "siyosat", "siyosiy", "saylov",
-  "parlament", "prezident", "hukumat", "mafkur", "kommunizm",
-  "sotsializm", "fashizm", "terrorism", "terrorist propaganda",
-  "violent extremism", "extremist propaganda", "terrorizm", "ekstremizm"
-];
-
-export function isBlocked(parts) {
-  const joined = (parts || []).filter(Boolean).join(" ");
-  const variants = [
-    joined.toLowerCase(),
-    newAlphabetToOldLatin(joined).toLowerCase(),
-    latinToCyrillicUz(joined).toLowerCase()
-  ];
-  return variants.some(v => blockedTerms.some(term => v.includes(term)));
-}
-
-export function hasUzbekCyrillic(str) {
-  return /[ўЎғҒқҚҳҲ]/.test(str || "");
-}
-
-export function isUzbekBook(book) {
-  const langs = (book.language || []).map(x => String(x).toLowerCase());
-  if (langs.some(l => l === "uz" || l === "uzb" || l.includes("uzbek") || l.includes("o'zbek") || l.includes("o‘zbek"))) {
-    return true;
-  }
-
-  const text = `${book.title || ""} ${book.author || ""} ${(book.subjects || []).join(" ")}`;
-  if (hasUzbekCyrillic(text)) {
-    return true;
-  }
-
-  return /\b(sinf|darslik|qo['‘’`]llanma|kitob|roman|qissa|hikoya|she['‘’`]r|matematika|algebra|geometriya|anatomiya|tarix|adabiyot|o['‘’`]zbekiston|toshkent|samarqand|buxoro|navoiy|bobur|qodiriy|cho['‘’`]lpon|oybek|hoshimov)\b/i.test(text);
-}
-
-export function fromOpenLibrary(item) {
-  const title = newAlphabetToOldLatin(clean(item.title, 240));
-  const author = newAlphabetToOldLatin(clean((item.author_name || []).join(", ")));
-  const subjects = (item.subject || []).slice(0, 15).map(x => clean(x, 100));
-  const access = clean(item.ebook_access, 40);
-  const key = clean(item.key, 120);
-  const iaId = Array.isArray(item.ia) && item.ia.length > 0 ? clean(item.ia[0], 120) : "";
-
-  const canRead = Boolean(item.has_fulltext || access === "public" || access === "borrowable");
-  const openUrl = iaId && canRead
-    ? `https://archive.org/details/${encodeURIComponent(iaId)}`
-    : (key ? "https://openlibrary.org" + key : "");
-
-  return {
-    id: "ol_" + hash(key || title + author),
-    source: "Open Library",
-    title,
-    author,
-    year: item.first_publish_year || null,
-    subjects,
-    language: (item.language || []).slice(0, 8),
-    openUrl,
-    coverUrl: item.cover_i ? `https://covers.openlibrary.org/b/id/${item.cover_i}-M.jpg` : "",
-    canReadOnline: canRead,
-    downloadAllowed: access === "public",
-    downloadLinks: [],
-    accessNote: access === "public"
-      ? "Ochiq matn / Internet Archive havolasi mavjud."
-      : access === "borrowable"
-        ? "Open Library da onlayn o‘qish imkoni mavjud."
-        : "Manba sahifasidagi nashr va o‘qish holatini tekshiring."
-  };
-}
-
-export function fromInternetArchive(doc) {
-  const identifier = clean(doc.identifier, 140);
-  const rawTitle = clean(Array.isArray(doc.title) ? doc.title[0] : doc.title, 240);
-  const creator = Array.isArray(doc.creator) ? doc.creator.join(", ") : doc.creator;
-  const subjects = Array.isArray(doc.subject)
-    ? doc.subject.slice(0, 10).map(x => clean(x, 100))
-    : (doc.subject ? [clean(doc.subject, 100)] : []);
-
-  return {
-    id: "ia_" + hash(identifier || rawTitle),
-    source: "Internet Archive",
-    title: newAlphabetToOldLatin(rawTitle),
-    author: newAlphabetToOldLatin(clean(creator, 180)),
-    year: clean(String(doc.year || ""), 20) || null,
-    subjects,
-    language: Array.isArray(doc.language) ? doc.language.slice(0, 5) : [],
-    openUrl: identifier ? `https://archive.org/details/${encodeURIComponent(identifier)}` : "",
-    coverUrl: identifier ? `https://archive.org/services/img/${encodeURIComponent(identifier)}` : "",
-    canReadOnline: true,
-    downloadAllowed: true,
-    downloadLinks: identifier
-      ? [{ format: "ARCHIVE", url: `https://archive.org/details/${encodeURIComponent(identifier)}` }]
-      : [],
-    accessNote: "Internet Archive da onlayn o‘qish va ochiq fayllarni ko‘rish mumkin."
-  };
 }

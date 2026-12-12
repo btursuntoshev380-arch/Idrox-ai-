@@ -1,5 +1,5 @@
 // Qo'shimcha papka: api/library_exact/sources.js
-// Manbalardan ma'lumot olish, cheklov filtri va formatlash funksiyalari
+// Manbalardan ma'lumot olish, tilni to'g'ri aniqlash, cheklov filtri va formatlash
 
 export const clean = (value, max = 180) =>
   typeof value === "string" ? value.trim().slice(0, max) : "";
@@ -16,7 +16,7 @@ export function hash(value) {
 export async function getJson(url, timeoutMs = 7000) {
   const response = await fetch(url, {
     headers: {
-      "User-Agent": "IDROX-AI-Library-Exact/1.1 (mailto:support@idrox.ai)",
+      "User-Agent": "IDROX-AI-Library-Exact/1.2 (mailto:support@idrox.ai)",
       "Accept": "application/json"
     },
     signal: AbortSignal.timeout(timeoutMs)
@@ -81,23 +81,25 @@ export function isBlocked(parts) {
   return variants.some(v => blockedTerms.some(term => v.includes(term)));
 }
 
-export function hasCyrillic(str) {
-  return /[а-яА-ЯёЁўЎғҒқҚҳҲ]/.test(str || "");
+export function hasUzbekCyrillic(str) {
+  return /[ўЎғҒқҚҳҲ]/.test(str || "");
 }
 
 export function isUzbekBook(book) {
   const langs = (book.language || []).map(x => String(x).toLowerCase());
-  if (langs.some(l => l === "uz" || l === "uzb" || l.includes("uzbek") || l.includes("o'zbek") || l.includes("o‘zbek") || l.includes("ö"))) {
+  if (langs.some(l => l === "uz" || l === "uzb" || l.includes("uzbek") || l.includes("o'zbek") || l.includes("o‘zbek"))) {
     return true;
   }
-  const text = `${book.title || ""} ${book.author || ""} ${book.description || ""} ${(book.subjects || []).join(" ")}`;
-  if (hasCyrillic(text) && !/[иыэюяё].*(россий|москв|русс|учебник)/i.test(text.toLowerCase())) {
+
+  const text = `${book.title || ""} ${book.author || ""} ${(book.subjects || []).join(" ")}`;
+  if (hasUzbekCyrillic(text)) {
     return true;
   }
-  return /(o['‘’`]zbek|ö['‘’`ʻ]?zbek|roman|qissa|hikoya|she['‘’`]r|darslik|qo['‘’`]llanma|kitob|sinf|anatomiya|matematika|algebra|geometriya|qodiriy|cho['‘’`]lpon|chulpon|oybek|navoiy|bobur|utkir|o['‘’`]tkir|hoshimov|toshkent|ўзбек|роман|қисса|ҳикоя|дарслик|қўлланма|синф|анатомия|математика|алгебра|геометрия|қодирий|чўлпон|ойбек|навоий|бобур|ҳошимов|тошкент)/i.test(text);
+
+  return /\b(sinf|darslik|qo['‘’`]llanma|kitob|roman|qissa|hikoya|she['‘’`]r|matematika|algebra|geometriya|anatomiya|tarix|adabiyot|o['‘’`]zbekiston|toshkent|samarqand|buxoro|navoiy|bobur|qodiriy|cho['‘’`]lpon|oybek|hoshimov)\b/i.test(text);
 }
 
-export function fromOpenLibrary(item, forceUz = false) {
+export function fromOpenLibrary(item) {
   const title = newAlphabetToOldLatin(clean(item.title, 240));
   const author = newAlphabetToOldLatin(clean((item.author_name || []).join(", ")));
   const subjects = (item.subject || []).slice(0, 15).map(x => clean(x, 100));
@@ -110,17 +112,14 @@ export function fromOpenLibrary(item, forceUz = false) {
     ? `https://archive.org/details/${encodeURIComponent(iaId)}`
     : (key ? "https://openlibrary.org" + key : "");
 
-  const langs = (item.language || []).slice(0, 8);
-  if (forceUz && !langs.includes("uzb")) langs.unshift("uzb");
-
   return {
     id: "ol_" + hash(key || title + author),
-    source: forceUz ? "Open Library (O‘zbekcha)" : "Open Library",
+    source: "Open Library",
     title,
     author,
     year: item.first_publish_year || null,
     subjects,
-    language: langs,
+    language: (item.language || []).slice(0, 8),
     openUrl,
     coverUrl: item.cover_i ? `https://covers.openlibrary.org/b/id/${item.cover_i}-M.jpg` : "",
     canReadOnline: canRead,
@@ -134,7 +133,7 @@ export function fromOpenLibrary(item, forceUz = false) {
   };
 }
 
-export function fromInternetArchive(doc, forceUz = false) {
+export function fromInternetArchive(doc) {
   const identifier = clean(doc.identifier, 140);
   const rawTitle = clean(Array.isArray(doc.title) ? doc.title[0] : doc.title, 240);
   const creator = Array.isArray(doc.creator) ? doc.creator.join(", ") : doc.creator;
@@ -142,17 +141,14 @@ export function fromInternetArchive(doc, forceUz = false) {
     ? doc.subject.slice(0, 10).map(x => clean(x, 100))
     : (doc.subject ? [clean(doc.subject, 100)] : []);
 
-  const langs = Array.isArray(doc.language) ? doc.language.slice(0, 5) : [];
-  if (forceUz && !langs.includes("uzb")) langs.unshift("uzb");
-
   return {
     id: "ia_" + hash(identifier || rawTitle),
-    source: forceUz ? "Internet Archive (O‘zbekcha)" : "Internet Archive",
+    source: "Internet Archive",
     title: newAlphabetToOldLatin(rawTitle),
     author: newAlphabetToOldLatin(clean(creator, 180)),
     year: clean(String(doc.year || ""), 20) || null,
     subjects,
-    language: langs,
+    language: Array.isArray(doc.language) ? doc.language.slice(0, 5) : [],
     openUrl: identifier ? `https://archive.org/details/${encodeURIComponent(identifier)}` : "",
     coverUrl: identifier ? `https://archive.org/services/img/${encodeURIComponent(identifier)}` : "",
     canReadOnline: true,
@@ -162,4 +158,4 @@ export function fromInternetArchive(doc, forceUz = false) {
       : [],
     accessNote: "Internet Archive da onlayn o‘qish va ochiq fayllarni ko‘rish mumkin."
   };
-  }
+}

@@ -1,191 +1,132 @@
-// Qo'shimcha papka: api/library_exact/index.js
-// Mavjud kodga tegmasdan, diniy/siyosiy cheklov va aniq qidiruv bilan ishlaydi
-
-import {
-  clean,
-  getJson,
-  newAlphabetToOldLatin,
-  latinToCyrillicUz,
-  isBlocked,
-  isUzbekBook,
-  fromOpenLibrary,
-  fromInternetArchive
-} from "./sources.js";
-
-export const config = {
-  runtime: "edge"
-};
-
-const CORS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization",
-  "Access-Control-Max-Age": "86400"
-};
-
-const json = (data, status = 200) => new Response(JSON.stringify(data), {
-  status,
-  headers: { ...CORS, "Content-Type": "application/json; charset=utf-8" }
-});
-
-function extractGrade(q) {
-  const m = String(q || "").match(/\b(1[01]|[1-9])\s*-?\s*(?:sinf|синф|класс|grade)\b/i)
-    || String(q || "").match(/\b(1[01]|[1-9])\b/);
-  return m ? m[1] : "";
-}
-
-function cleanSubjectWords(q) {
-  const stop = new Set([
-    "sinf", "синф", "класс", "grade", "kitob", "kitobi", "darslik", "darsligi",
-    "asar", "asari", "asarlari", "roman", "romani", "qollanma", "qo'llanma", "qo‘llanma"
-  ]);
-  const words = String(q || "")
-    .toLowerCase()
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter(w => w && !stop.has(w) && !/^(1[01]|[1-9])$/.test(w));
-  return (words.length ? words.join(" ") : q).trim();
-}
-
-function expandMathSynonyms(coreLower) {
-  if (/matematika|математика|algebra|алгебра|geometriya|геометрия|math/i.test(coreLower)) {
-    return ["matematika", "математика", "algebra", "алгебра", "mathematics"];
-  }
-  return [];
-}
-
-function scoreBook(book, coreQuery, grade, synonyms = []) {
-  const title = (book.title || "").toLowerCase();
-  const author = (book.author || "").toLowerCase();
-  const subjects = (book.subjects || []).join(" ").toLowerCase();
-  const combined = `${title} ${author} ${subjects}`;
-
-  const baseTokens = `${coreQuery} ${newAlphabetToOldLatin(coreQuery)} ${latinToCyrillicUz(coreQuery)}`
-    .toLowerCase()
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter(t => t.length >= 3);
-
-  const allTokens = [...new Set([...baseTokens, ...synonyms.map(s => s.toLowerCase())])];
-
-  let hits = 0;
-  let score = 0;
-
-  for (const tok of allTokens) {
-    const isBase = baseTokens.includes(tok);
-    if (title.includes(tok)) {
-      score += isBase ? 35 : 18;
-      hits++;
-    } else if (author.includes(tok)) {
-      score += isBase ? 25 : 10;
-      hits++;
-    } else if (subjects.includes(tok)) {
-      score += isBase ? 12 : 6;
-      hits++;
-    }
+export default async function handler(req, res) {
+  const q = String(req.query?.q || req.body?.q || "").trim();
+  if (!q) {
+    return res.status(400).json({ error: "Qidiruv so‘zini kiriting" });
   }
 
-  if (hits === 0) return -100;
+  const blocked = [
+    "religion", "religious", "islam", "islamic", "muslim",
+    "quran", "koran", "hadith", "bible", "christian",
+    "christianity", "judaism", "jewish", "hinduism",
+    "buddhism", "tafsir", "fiqh", "theology", "diniy",
+    "islom", "islomiy", "quron", "qur'on", "hadis",
+    "bibliya", "xristian", "yahudiy", "buddizm",
+    "dinshunoslik", "politics", "political", "government",
+    "election", "parliament", "president", "ideology",
+    "communism", "socialism", "fascism", "geopolitics",
+    "siyosat", "siyosiy", "saylov", "parlament",
+    "prezident", "hukumat", "mafkur", "kommunizm",
+    "sotsializm", "fashizm", "terrorizm", "ekstremizm",
+    "terrorism", "violent extremism"
+  ];
 
-  if (grade) {
-    const gRe = new RegExp(`(^|[^\\d])${grade}\\s*-?\\s*(sinf|синф|класс|grade)?([^\\d]|$)`, "i");
-    if (gRe.test(combined)) score += 45;
+  const isBlockedText = (text) => {
+    const lower = String(text || "").toLowerCase();
+    return blocked.some((w) => lower.includes(w));
+  };
+
+  if (isBlockedText(q)) {
+    return res.status(200).json({
+      query: q,
+      books: [],
+      results: [],
+      message: "Bu mavzu kutubxona qoidalariga ko‘ra taqiqlangan.",
+    });
   }
 
-  if (isUzbekBook(book)) score += 50;
-  if (book.downloadAllowed) score += 6;
-  if (book.canReadOnline) score += 4;
-  return score;
-}
+  const books = [];
+  const apiKey = process.env.GOOGLE_SEARCH_API_KEY || process.env.GOOGLE_API_KEY;
+  const cx = process.env.GOOGLE_SEARCH_CX;
 
-export default async function handler(req) {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { status: 204, headers: CORS });
-  }
+  // 1. Google Search API: O'zbek adabiy saytlari va PDF kitoblar
+  if (apiKey && cx) {
+    try {
+      const uzQuery = `${q} (site:ziyouz.com OR site:ziyonet.uz OR site:sherlari.uz OR site:bilimlar.uz OR site:qogozcha.uz OR filetype:pdf)`;
+      const gUrl = new URL("https://www.googleapis.com/customsearch/v1");
+      gUrl.searchParams.set("key", apiKey);
+      gUrl.searchParams.set("cx", cx);
+      gUrl.searchParams.set("q", uzQuery);
+      gUrl.searchParams.set("num", "8");
 
-  try {
-    const params = req.method === "GET"
-      ? Object.fromEntries(new URL(req.url).searchParams.entries())
-      : (req.body && typeof req.body === "object" ? req.body : await req.json().catch(() => ({})));
+      const gRes = await fetch(gUrl.toString());
+      const gData = await gRes.json();
 
-    const rawQ = clean(params.q || params.query || "", 160);
-    if (rawQ.length < 2) {
-      return json({
-        success: true,
-        folder: "api/library_exact",
-        books: [],
-        totalFound: 0,
-        message: "Kamida 2 ta belgi kiriting."
-      });
-    }
+      if (Array.isArray(gData.items)) {
+        for (const item of gData.items) {
+          const title = item.title || "Nomsiz manba";
+          const snippet = item.snippet || "";
+          const link = item.link || "";
 
-    if (isBlocked([rawQ])) {
-      return json({
-        success: true,
-        folder: "api/library_exact",
-        query: rawQ,
-        blocked: true,
-        totalFound: 0,
-        books: [],
-        message: "Diniy va siyosiy mavzularga cheklov qo‘yilgan."
-      });
-    }
+          if (isBlockedText(`${title} ${snippet}`)) continue;
 
-    const grade = extractGrade(rawQ);
-    const core = cleanSubjectWords(rawQ);
-    const uzOld = newAlphabetToOldLatin(core);
-    const uzCyr = latinToCyrillicUz(core);
-    const synonyms = expandMathSynonyms(core.toLowerCase());
-    const targetPhrase = grade ? `${grade} sinf ${uzOld}` : uzOld;
+          const isPdf =
+            link.toLowerCase().endsWith(".pdf") ||
+            item.fileFormat === "PDF/Adobe Acrobat";
 
-    const searchTerms = [...new Set([
-      targetPhrase,
-      uzOld,
-      uzCyr,
-      ...(synonyms.length ? [grade ? `${grade} ${synonyms[1]}` : synonyms[1], synonyms[0]] : [])
-    ])].filter(Boolean);
-
-    const queries = [];
-    for (const term of searchTerms.slice(0, 4)) {
-      queries.push(
-        getJson(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(`(${term}) AND mediatype:(texts)`)}&fl[]=identifier,title,creator,year,subject,language&rows=20&page=1&output=json`)
-          .then(d => (d.response?.docs || []).map(x => fromInternetArchive(x, true)))
-          .catch(() => [])
-      );
-      queries.push(
-        getJson(`https://openlibrary.org/search.json?q=${encodeURIComponent(term)}&limit=15&fields=key,title,author_name,first_publish_year,subject,language,cover_i,ebook_access,has_fulltext,ia`)
-          .then(d => (d.docs || []).map(x => fromOpenLibrary(x, true)))
-          .catch(() => [])
-      );
-    }
-
-    const groups = await Promise.all(queries);
-    const merged = new Map();
-
-    for (const list of groups) {
-      for (const book of list) {
-        if (!book.title) continue;
-        if (isBlocked([book.title, book.author, ...(book.subjects || [])])) continue;
-
-        const key = `${book.title.toLowerCase()}|${book.author.toLowerCase()}`;
-        if (!merged.has(key)) {
-          merged.set(key, book);
+          books.push({
+            id: `google_${Buffer.from(link).toString("base64").slice(0, 16)}`,
+            title,
+            author: item.displayLink || "O‘zbek adabiy manbasi",
+            source: item.displayLink || "Google Qidiruv",
+            description: snippet,
+            openUrl: link,
+            canReadOnline: true,
+            downloadAllowed: isPdf,
+            downloadLinks: isPdf ? [{ format: "PDF", url: link }] : [],
+            accessNote: isPdf
+              ? "To‘g‘ridan-to‘g‘ri PDF fayl topildi"
+              : "Manba sahifasida o‘qish yoki yuklab olish mumkin",
+          });
         }
       }
+    } catch (err) {
+      console.error("Google search error:", err);
     }
-
-    const ranked = Array.from(merged.values())
-      .map(book => ({ book, score: scoreBook(book, core, grade, synonyms) }))
-      .filter(item => item.score > 0)
-      .sort((a, b) => b.score - a.score)
-      .map(item => item.book);
-
-    return json({
-      success: true,
-      folder: "api/library_exact",
-      query: rawQ,
-      totalFound: ranked.length,
-      books: ranked.slice(0, 50)
-    });
-  } catch (err) {
-    return json({ success: false, error: err.message || "Xatolik yuz berdi." }, 500);
   }
+
+  // 2. Open Library qidiruvi (Internet Archive olib tashlangan)
+  try {
+    const olUrl = `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=6`;
+    const olRes = await fetch(olUrl);
+    const olData = await olRes.json();
+
+    if (Array.isArray(olData.docs)) {
+      for (const doc of olData.docs) {
+        const title = doc.title || "Nomsiz kitob";
+        const author = Array.isArray(doc.author_name)
+          ? doc.author_name.join(", ")
+          : "Muallif ko‘rsatilmagan";
+        const subjects = Array.isArray(doc.subject) ? doc.subject.slice(0, 10) : [];
+
+        if (isBlockedText(`${title} ${author} ${subjects.join(" ")}`)) continue;
+
+        const coverUrl = doc.cover_i
+          ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg`
+          : "";
+
+        books.push({
+          id: doc.key || `ol_${doc.cover_i || Math.random()}`,
+          title,
+          author,
+          year: doc.first_publish_year || "",
+          source: "Open Library",
+          coverUrl,
+          subjects,
+          openUrl: doc.key ? `https://openlibrary.org${doc.key}` : "",
+          canReadOnline: Boolean(doc.has_fulltext),
+          downloadAllowed: false,
+          downloadLinks: [],
+          accessNote: "Open Library katalogidagi kitob sahifasi",
+        });
+      }
+    }
+  } catch (err) {
+    console.error("Open Library error:", err);
+  }
+
+  return res.status(200).json({
+    query: q,
+    books,
+    results: books,
+  });
 }

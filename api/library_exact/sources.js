@@ -1,5 +1,5 @@
 // Qo'shimcha papka: api/library_exact/sources.js
-// Manbalardan ma'lumot olish va formatlash funksiyalari
+// Manbalardan ma'lumot olish, cheklov filtri va formatlash funksiyalari
 
 export const clean = (value, max = 180) =>
   typeof value === "string" ? value.trim().slice(0, max) : "";
@@ -16,7 +16,7 @@ export function hash(value) {
 export async function getJson(url, timeoutMs = 7000) {
   const response = await fetch(url, {
     headers: {
-      "User-Agent": "IDROX-AI-Library-Exact/1.0 (mailto:support@idrox.ai)",
+      "User-Agent": "IDROX-AI-Library-Exact/1.1 (mailto:support@idrox.ai)",
       "Accept": "application/json"
     },
     signal: AbortSignal.timeout(timeoutMs)
@@ -54,6 +54,31 @@ export function latinToCyrillicUz(text) {
   ];
   for (const [re, rep] of pairs) s = s.replace(re, rep);
   return s;
+}
+
+const blockedTerms = [
+  "religion", "religious", "islam", "islamic", "muslim", "quran", "koran",
+  "hadith", "bible", "christian", "christianity", "judaism", "jewish",
+  "hindu", "hinduism", "buddhism", "buddhist", "tafsir", "fiqh",
+  "theology", "prayer", "worship", "diniy", "dini", "islom", "islomiy",
+  "qur'on", "quron", "hadis", "bibliya", "xristian", "yahudiy",
+  "buddizm", "hinduizm", "dinshunoslik", "politics", "political",
+  "politician", "government", "election", "parliament", "president",
+  "party politics", "ideology", "communism", "socialism", "nationalism",
+  "fascism", "democracy", "geopolitics", "siyosat", "siyosiy", "saylov",
+  "parlament", "prezident", "hukumat", "mafkur", "kommunizm",
+  "sotsializm", "fashizm", "terrorism", "terrorist propaganda",
+  "violent extremism", "extremist propaganda", "terrorizm", "ekstremizm"
+];
+
+export function isBlocked(parts) {
+  const joined = (parts || []).filter(Boolean).join(" ");
+  const variants = [
+    joined.toLowerCase(),
+    newAlphabetToOldLatin(joined).toLowerCase(),
+    latinToCyrillicUz(joined).toLowerCase()
+  ];
+  return variants.some(v => blockedTerms.some(term => v.includes(term)));
 }
 
 export function hasCyrillic(str) {
@@ -137,4 +162,4 @@ export function fromInternetArchive(doc, forceUz = false) {
       : [],
     accessNote: "Internet Archive da onlayn o‘qish va ochiq fayllarni ko‘rish mumkin."
   };
-}
+  }

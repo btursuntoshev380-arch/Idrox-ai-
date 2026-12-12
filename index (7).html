@@ -1,0 +1,1336 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>IDROX AI</title>
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+:root {
+  --bg: #ffffff;
+  --surface: rgba(255, 255, 255, 0.84);
+  --surface-solid: #f8fafc;
+  --border: rgba(15, 23, 42, 0.14);
+  --text: #0f172a;
+  --muted: #475569;
+  --accent: #0284c7;
+  --accent-soft: rgba(2, 132, 199, 0.14);
+  --neon-glow: 0 0 20px rgba(56, 189, 248, 0.55), 0 0 38px rgba(168, 85, 247, 0.25);
+}
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.app {
+  position: relative;
+  display: flex;
+  height: 100dvh;
+  overflow: hidden;
+  background-color: #ffffff;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.82) 100%),
+    url("background.png");
+  background-size: cover, cover;
+  background-position: center, center;
+  background-repeat: no-repeat, no-repeat;
+}
+
+/* Sidebar */
+.sidebar {
+  width: 268px;
+  background: var(--surface);
+  backdrop-filter: blur(14px);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  z-index: 40;
+  transition: transform 0.22s ease;
+}
+
+.side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand img {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: var(--neon-glow);
+}
+
+.brand-name {
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: 0.3px;
+}
+
+.side-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.side-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.side-btn:hover, .side-btn.active {
+  background: rgba(15, 23, 42, 0.07);
+}
+
+.side-btn .ico {
+  width: 18px;
+  text-align: center;
+  font-size: 15px;
+}
+
+.side-label {
+  margin-top: 12px;
+  margin-bottom: 6px;
+  padding: 0 8px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.history-item {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.history-item:hover, .history-item.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.empty-note {
+  padding: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.side-bottom {
+  border-top: 1px solid var(--border);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+}
+
+.avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #0f172a;
+  color: #ffffff;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Main Area */
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: transparent;
+}
+
+.topbar {
+  height: 56px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(12px);
+}
+
+.top-left, .top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--text);
+  font-size: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.icon-btn:hover {
+  background: var(--surface-solid);
+}
+
+.model-select {
+  padding: 7px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lang-select {
+  max-width: 120px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--text);
+  font-size: 13px;
+}
+
+/* Scroll & Welcome */
+.main-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.welcome {
+  text-align: center;
+  max-width: 540px;
+  margin: auto 0 16px;
+  padding: 18px 16px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--border);
+}
+
+.welcome-logo img {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  object-fit: cover;
+  margin-bottom: 12px;
+  box-shadow: var(--neon-glow);
+}
+
+.welcome h1 {
+  font-size: 24px;
+  font-weight: 800;
+  margin-bottom: 6px;
+}
+
+.gradient {
+  background: linear-gradient(90deg, #0f172a, #0284c7, #7c3aed);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.welcome p {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.mode-switch {
+  display: inline-flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+
+.mode-btn {
+  padding: 7px 16px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mode-btn.active {
+  background: #ffffff;
+  color: var(--text);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.messages {
+  width: 100%;
+  max-width: 740px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.msg-wrap {
+  display: flex;
+  flex-direction: column;
+  max-width: 92%;
+}
+
+.msg-wrap.user {
+  align-self: flex-end;
+  max-width: 85%;
+}
+
+.msg-wrap.assistant {
+  align-self: flex-start;
+}
+
+.msg {
+  padding: 12px 15px;
+  border-radius: 16px;
+  font-size: 15px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+
+.msg.user {
+  background: #0f172a;
+  color: #ffffff;
+}
+
+.msg.assistant {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+/* Simple Message Action Buttons */
+.msg-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+  padding-left: 2px;
+}
+
+.msg-act-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 4px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.msg-act-btn:hover {
+  color: var(--text);
+}
+
+.msg-act-btn.active-like {
+  color: #15803d;
+  font-weight: 600;
+}
+
+.msg-act-btn.active-dislike {
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.msg-act-btn.active-copy {
+  color: #0369a1;
+  font-weight: 600;
+}
+
+.msg-act-btn.speaking {
+  color: #b45309;
+  font-weight: 600;
+}
+
+.attachments-bar {
+  width: 100%;
+  max-width: 740px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.att-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid rgba(2, 132, 199, 0.25);
+  padding: 5px 10px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.att-chip button {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Composer */
+.composer-wrap {
+  border-top: 1px solid var(--border);
+  padding: 10px 14px 14px;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  position: relative;
+}
+
+.composer-inner {
+  max-width: 740px;
+  margin: 0 auto;
+  position: relative;
+}
+
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.96);
+}
+
+.composer:focus-within {
+  border-color: var(--accent);
+}
+
+#prompt {
+  flex: 1;
+  border: none;
+  outline: none;
+  resize: none;
+  font-size: 15px;
+  line-height: 1.45;
+  max-height: 130px;
+  padding: 6px 4px;
+  background: transparent;
+  color: var(--text);
+}
+
+.round-action {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface-solid);
+  color: var(--text);
+  font-size: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.round-action.listening {
+  background: #fee2e2;
+  border-color: #ef4444;
+  color: #b91c1c;
+}
+
+.send-btn {
+  background: #0f172a;
+  color: #ffffff;
+  border-color: #0f172a;
+  font-size: 15px;
+}
+
+.composer-hint {
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 8px;
+}
+
+/* Plus Menu */
+.plus-menu {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 0;
+  width: 260px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 10px;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+  z-index: 50;
+}
+
+.plus-menu.open {
+  display: block;
+}
+
+.menu-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.menu-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 6px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-solid);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.menu-tile:hover {
+  background: #e2e8f0;
+}
+
+.menu-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu-row:hover {
+  background: var(--surface-solid);
+}
+
+/* Library Panel */
+.panel-box {
+  width: 100%;
+  max-width: 740px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.lib-form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.lib-input {
+  flex: 1;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid #cbd5e1;
+  font-size: 14px;
+  background: #ffffff;
+  color: var(--text);
+}
+
+.lib-btn {
+  padding: 11px 16px;
+  border-radius: 12px;
+  border: none;
+  background: #0f172a;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.book-item {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+
+.book-title {
+  font-weight: 700;
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+
+.book-snippet {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.book-link {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+/* Mobile & Backdrop */
+.mobile-only {
+  display: none;
+}
+
+.backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.35);
+  z-index: 30;
+}
+
+.backdrop.show {
+  display: block;
+}
+
+.toast {
+  position: fixed;
+  bottom: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0f172a;
+  color: #ffffff;
+  padding: 8px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+  z-index: 60;
+}
+
+.toast.show {
+  opacity: 1;
+}
+
+@media (max-width: 768px) {
+  .mobile-only {
+    display: inline-flex;
+  }
+
+  .sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    transform: translateX(-100%);
+  }
+
+  .sidebar.open {
+    transform: translateX(0);
+  }
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+ <div class="side-head"><div class="brand"><img src="logo.png" alt="IDROX AI"><span class="brand-name">IDROX AI</span></div><button class="icon-btn mobile-only" id="closeSidebar" aria-label="Close">×</button></div>
+ <div class="side-scroll">
+  <button class="side-btn" id="newChat"><span class="ico">✎</span><span data-i18n="newChat">Yangi chat</span></button>
+  <button class="side-btn" data-feature="library"><span class="ico">▦</span><span data-i18n="library">Kutubxona</span></button>
+  <button class="side-btn" data-feature="scheduled"><span class="ico">◷</span><span data-i18n="scheduled">Rejalashtirilgan</span></button>
+  <button class="side-btn" id="studentsBtn"><span class="ico">♧</span><span data-i18n="students">Talabalar</span></button>
+  <button class="side-btn" data-feature="more"><span class="ico">•••</span><span data-i18n="more">Yana</span></button>
+  <div class="side-label" data-i18n="history">Chatlar tarixi</div><div id="historyList"><div class="empty-note">Hozircha chatlar yo‘q</div></div>
+ </div>
+ <div class="side-bottom"><button class="side-btn" data-feature="settings"><span class="ico">⚙</span><span data-i18n="settings">Sozlamalar</span></button><div class="profile"><div class="avatar">I</div><div><strong>IDROX AI</strong><div style="font-size:12px;color:#999">Shaxsiy yordamchi</div></div></div></div>
+</aside>
+<div class="backdrop" id="backdrop"></div>
+<main class="main">
+ <header class="topbar"><div class="top-left"><button class="icon-btn mobile-only" id="openSidebar" aria-label="Open menu">☰</button><button class="model-select" id="modelButton">IDROX <span>AI ▾</span></button></div><div class="top-actions"><select id="languageSelect" class="lang-select" aria-label="Tilni tanlash"><option value="uz">🇺🇿 O‘zbek</option><option value="ru">🇷🇺 Русский</option><option value="en">🇬🇧 English</option><option value="tr">🇹🇷 Türkçe</option><option value="ar">🇸🇦 العربية</option><option value="kk">🇰🇿 Қазақша</option><option value="tg">🇹🇯 Тоҷикӣ</option><option value="ja">🇯🇵 日本語</option><option value="ko">🇰🇷 한국어</option><option value="zh">🇨🇳 中文</option><option value="hi">🇮🇳 हिन्दी</option><option value="fa">🇮🇷 فارسی</option><option value="ur">🇵🇰 اردو</option><option value="az">🇦🇿 Azərbaycan</option><option value="ky">🇰🇬 Кыргызча</option><option value="de">🇩🇪 Deutsch</option><option value="fr">🇫🇷 Français</option><option value="es">🇪🇸 Español</option><option value="it">🇮🇹 Italiano</option><option value="pt">🇵🇹 Português</option><option value="id">🇮🇩 Indonesia</option><option value="ms">🇲🇾 Melayu</option><option value="bn">🇧🇩 বাংলা</option><option value="th">🇹🇭 ไทย</option><option value="vi">🇻🇳 Tiếng Việt</option><option value="uk">🇺🇦 Українська</option><option value="nl">🇳🇱 Nederlands</option><option value="pl">🇵🇱 Polski</option><option value="sv">🇸🇪 Svenska</option></select><button class="icon-btn" id="topNewChat" title="Yangi chat">✎</button><button class="icon-btn" id="moreTop" title="More">⋮</button></div></header>
+ <section class="main-scroll" id="mainScroll">
+  <div class="welcome" id="welcome"><div class="welcome-logo"><img src="logo.png" alt="IDROX AI"></div><h1><span class="gradient" data-i18n="welcomeTitle">Salom! Nima yordam kerak?</span></h1><p data-i18n="welcomeSub">Savolingizni yozing — birgalikda hal qilamiz.</p></div>
+  <div class="mode-switch"><button class="mode-btn active" data-mode="chat" data-i18n="chat">Chat</button><button class="mode-btn" data-mode="task" data-i18n="task">Vazifa</button></div>
+  <div id="libraryPanel" class="panel-box" style="display:none;">
+   <div class="panel-head">
+    <strong>📚 Elektron kutubxona</strong>
+    <button class="icon-btn" id="closeLibrary" title="Yopish">×</button>
+   </div>
+   <div class="lib-form">
+    <input type="text" id="bookQuery" class="lib-input" placeholder="Kitob yoki muallif nomini yozing...">
+    <button id="bookSearchBtn" class="lib-btn">Qidirish</button>
+   </div>
+   <div id="bookResults"></div>
+  </div>
+  <div class="attachments-bar" id="attachmentsBar"></div>
+  <div class="messages" id="messages"></div>
+ </section>
+ <div class="composer-wrap"><div class="composer-inner"><div class="plus-menu" id="plusMenu"><div class="menu-grid"><button class="menu-tile" data-action="photos"><b>▧</b><span data-i18n="photos">Suratlar</span></button><button class="menu-tile" data-action="camera"><b>◎</b><span data-i18n="camera">Kamera</span></button><button class="menu-tile" data-action="files"><b>📎</b><span data-i18n="files">Fayllar</span></button></div><button class="menu-row" data-action="image"><span class="ico">▧</span><span data-i18n="image">Rasm yaratish</span></button><button class="menu-row" data-action="video"><span class="ico">▣</span><span data-i18n="video">Video yaratish</span></button><button class="menu-row" data-action="music"><span class="ico">♫</span><span data-i18n="music">Musiqa yaratish</span></button><button class="menu-row" data-action="search"><span class="ico">⌕</span><span data-i18n="search">Internet qidiruvi</span></button></div>
+ <div class="composer"><button class="round-action" id="plusButton" aria-label="Attachments">＋</button><textarea id="prompt" rows="1" placeholder="IDROX AI’dan so‘rang..." aria-label="Xabar yozish"></textarea><button class="round-action" id="micButton" title="Ovoz orqali yozish" aria-label="Mikrofon"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2"/><path d="M12 19v3"/></svg></button><button class="round-action send-btn" id="sendButton" title="Yuborish">➤</button></div><div class="composer-hint" data-i18n="hint">IDROX AI javoblarini tekshirib foydalaning.</div></div></div>
+</main></div>
+<input type="file" id="fileInput" accept="image/*,.pdf,.doc,.docx,.txt" hidden multiple><input type="file" id="cameraInput" accept="image/*" capture="environment" hidden><div class="toast" id="toast"></div>
+<script>
+(() => {
+  const sidebar = document.getElementById('sidebar');
+  const backdrop = document.getElementById('backdrop');
+  const openSidebar = document.getElementById('openSidebar');
+  const closeSidebar = document.getElementById('closeSidebar');
+  const plusButton = document.getElementById('plusButton');
+  const plusMenu = document.getElementById('plusMenu');
+  const promptEl = document.getElementById('prompt');
+  const sendButton = document.getElementById('sendButton');
+  const micButton = document.getElementById('micButton');
+  const messagesEl = document.getElementById('messages');
+  const welcomeEl = document.getElementById('welcome');
+  const historyList = document.getElementById('historyList');
+  const newChatBtn = document.getElementById('newChat');
+  const topNewChatBtn = document.getElementById('topNewChat');
+  const modelButton = document.getElementById('modelButton');
+  const languageSelect = document.getElementById('languageSelect');
+  const moreTop = document.getElementById('moreTop');
+  const fileInput = document.getElementById('fileInput');
+  const cameraInput = document.getElementById('cameraInput');
+  const attachmentsBar = document.getElementById('attachmentsBar');
+  const toastEl = document.getElementById('toast');
+  const libraryPanel = document.getElementById('libraryPanel');
+  const closeLibrary = document.getElementById('closeLibrary');
+  const bookQuery = document.getElementById('bookQuery');
+  const bookSearchBtn = document.getElementById('bookSearchBtn');
+  const bookResults = document.getElementById('bookResults');
+
+  let mode = 'chat';
+  let attachments = [];
+  let chats = JSON.parse(localStorage.getItem('idrox_chats_v2') || '[]');
+  let activeChatId = chats[0]?.id || null;
+  let toastTimer = null;
+  let activeSpeakBtn = null;
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  function setSidebar(open) {
+    sidebar.classList.toggle('open', open);
+    backdrop.classList.toggle('show', open);
+  }
+
+  openSidebar?.addEventListener('click', () => setSidebar(true));
+  closeSidebar?.addEventListener('click', () => setSidebar(false));
+  backdrop?.addEventListener('click', () => {
+    setSidebar(false);
+    plusMenu.classList.remove('open');
+  });
+
+  plusButton?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    plusMenu.classList.toggle('open');
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!plusMenu.contains(e.target) && e.target !== plusButton) {
+      plusMenu.classList.remove('open');
+    }
+  });
+
+  function saveChats() {
+    localStorage.setItem('idrox_chats_v2', JSON.stringify(chats));
+    renderHistory();
+  }
+
+  function getActiveChat() {
+    return chats.find((c) => c.id === activeChatId) || null;
+  }
+
+  function stopSpeaking() {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    if (activeSpeakBtn) {
+      activeSpeakBtn.classList.remove('speaking');
+      activeSpeakBtn = null;
+    }
+  }
+
+  function startNewChat() {
+    stopSpeaking();
+    const id = 'c_' + Date.now();
+    chats.unshift({ id, title: 'Yangi chat', messages: [] });
+    activeChatId = id;
+    saveChats();
+    renderMessages();
+    setSidebar(false);
+    showToast('Yangi chat ochildi');
+  }
+
+  newChatBtn?.addEventListener('click', startNewChat);
+  topNewChatBtn?.addEventListener('click', startNewChat);
+
+  function renderHistory() {
+    if (!chats.length) {
+      historyList.innerHTML = '<div class="empty-note">Hozircha chatlar yo‘q</div>';
+      return;
+    }
+    historyList.innerHTML = '';
+    chats.forEach((c) => {
+      const btn = document.createElement('button');
+      btn.className = 'history-item' + (c.id === activeChatId ? ' active' : '');
+      btn.textContent = c.title || 'Chat';
+      btn.addEventListener('click', () => {
+        stopSpeaking();
+        activeChatId = c.id;
+        renderHistory();
+        renderMessages();
+        setSidebar(false);
+      });
+      historyList.appendChild(btn);
+    });
+  }
+
+  function copyTextToClipboard(text, btn) {
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(() => {
+        btn.classList.add('active-copy');
+        showToast('Nusxa olindi');
+        setTimeout(() => btn.classList.remove('active-copy'), 1400);
+      }).catch(() => fallbackCopy(text, btn));
+    } else {
+      fallbackCopy(text, btn);
+    }
+  }
+
+  function fallbackCopy(text, btn) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      btn.classList.add('active-copy');
+      showToast('Nusxa olindi');
+      setTimeout(() => btn.classList.remove('active-copy'), 1400);
+    } catch (_) {
+      showToast('Nusxa olib bo‘lmadi');
+    }
+    document.body.removeChild(ta);
+  }
+
+  function toggleSpeakText(text, btn) {
+    if (!('speechSynthesis' in window)) {
+      showToast('Ovozli o‘qish qo‘llab-quvvatlanmaydi');
+      return;
+    }
+    const wasSpeakingThis = activeSpeakBtn === btn && window.speechSynthesis.speaking;
+    stopSpeaking();
+    if (wasSpeakingThis) {
+      showToast('O‘qish to‘xtatildi');
+      return;
+    }
+    const utter = new SpeechSynthesisUtterance(text);
+    const langVal = languageSelect?.value || 'uz';
+    utter.lang = langVal === 'ru' ? 'ru-RU' : langVal === 'en' ? 'en-US' : langVal === 'tr' ? 'tr-TR' : 'uz-UZ';
+    utter.rate = 1;
+    btn.classList.add('speaking');
+    activeSpeakBtn = btn;
+    utter.onend = () => {
+      btn.classList.remove('speaking');
+      if (activeSpeakBtn === btn) activeSpeakBtn = null;
+    };
+    utter.onerror = () => {
+      btn.classList.remove('speaking');
+      if (activeSpeakBtn === btn) activeSpeakBtn = null;
+      showToast('Ovozli o‘qishda xatolik');
+    };
+    window.speechSynthesis.speak(utter);
+    showToast('O‘qilmoqda...');
+  }
+
+  function createMessageActions(msgObj, idx) {
+    const bar = document.createElement('div');
+    bar.className = 'msg-actions';
+
+    const likeBtn = document.createElement('button');
+    likeBtn.type = 'button';
+    likeBtn.className = 'msg-act-btn' + (msgObj.feedback === 'like' ? ' active-like' : '');
+    likeBtn.textContent = 'Layk';
+    likeBtn.addEventListener('click', () => {
+      msgObj.feedback = msgObj.feedback === 'like' ? null : 'like';
+      saveChats();
+      renderMessages();
+      if (msgObj.feedback === 'like') showToast('Layk bosildi');
+    });
+
+    const dislikeBtn = document.createElement('button');
+    dislikeBtn.type = 'button';
+    dislikeBtn.className = 'msg-act-btn' + (msgObj.feedback === 'dislike' ? ' active-dislike' : '');
+    dislikeBtn.textContent = 'Dizlayk';
+    dislikeBtn.addEventListener('click', () => {
+      msgObj.feedback = msgObj.feedback === 'dislike' ? null : 'dislike';
+      saveChats();
+      renderMessages();
+      if (msgObj.feedback === 'dislike') showToast('Dizlayk bosildi');
+    });
+
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'msg-act-btn';
+    copyBtn.textContent = 'Nusxa olish';
+    copyBtn.addEventListener('click', () => copyTextToClipboard(msgObj.content || '', copyBtn));
+
+    const speakBtn = document.createElement('button');
+    speakBtn.type = 'button';
+    speakBtn.className = 'msg-act-btn';
+    speakBtn.textContent = 'Karnay';
+    speakBtn.addEventListener('click', () => toggleSpeakText(msgObj.content || '', speakBtn));
+
+    bar.append(likeBtn, dislikeBtn, copyBtn, speakBtn);
+    return bar;
+  }
+
+  function renderMessages() {
+    const chat = getActiveChat();
+    messagesEl.innerHTML = '';
+    if (!chat || !chat.messages.length) {
+      welcomeEl.style.display = 'block';
+      return;
+    }
+    welcomeEl.style.display = 'none';
+    chat.messages.forEach((m, idx) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'msg-wrap ' + m.role;
+
+      const div = document.createElement('div');
+      div.className = 'msg ' + m.role;
+      div.textContent = m.content;
+      wrap.appendChild(div);
+
+      if (m.role === 'assistant' && !m.id) {
+        wrap.appendChild(createMessageActions(m, idx));
+      }
+
+      messagesEl.appendChild(wrap);
+    });
+    document.getElementById('mainScroll').scrollTop = document.getElementById('mainScroll').scrollHeight;
+  }
+
+  function renderAttachments() {
+    attachmentsBar.innerHTML = '';
+    attachments.forEach((att, idx) => {
+      const chip = document.createElement('div');
+      chip.className = 'att-chip';
+      chip.innerHTML = `<span>${att.name}</span><button type="button" aria-label="O‘chirish">×</button>`;
+      chip.querySelector('button').addEventListener('click', () => {
+        attachments.splice(idx, 1);
+        renderAttachments();
+      });
+      attachmentsBar.appendChild(chip);
+    });
+  }
+
+  fileInput?.addEventListener('change', () => {
+    Array.from(fileInput.files || []).forEach((f) => {
+      attachments.push({ name: f.name, type: f.type || 'file' });
+    });
+    fileInput.value = '';
+    renderAttachments();
+    if (attachments.length) showToast('Fayl biriktirildi');
+  });
+
+  cameraInput?.addEventListener('change', () => {
+    const f = cameraInput.files?.[0];
+    if (f) {
+      attachments.push({ name: f.name || 'kamera.jpg', type: f.type || 'image/jpeg' });
+      renderAttachments();
+      showToast('Rasm olindi');
+    }
+    cameraInput.value = '';
+  });
+
+  document.querySelectorAll('.mode-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.mode-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      mode = btn.dataset.mode || 'chat';
+      showToast(mode === 'task' ? 'Vazifa rejimi yoqildi' : 'Chat rejimi yoqildi');
+    });
+  });
+
+  document.querySelectorAll('[data-feature]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const feat = btn.dataset.feature;
+      setSidebar(false);
+      if (feat === 'library') {
+        libraryPanel.style.display = libraryPanel.style.display === 'none' ? 'block' : 'none';
+        if (libraryPanel.style.display === 'block') bookQuery.focus();
+      } else {
+        showToast(btn.textContent.trim() + ' bo‘limi');
+      }
+    });
+  });
+
+  closeLibrary?.addEventListener('click', () => {
+    libraryPanel.style.display = 'none';
+  });
+
+  document.getElementById('studentsBtn')?.addEventListener('click', () => {
+    setSidebar(false);
+    promptEl.value = 'Talabalar uchun o‘quv reja va konspekt tayyorlab ber: ';
+    promptEl.focus();
+  });
+
+  document.querySelectorAll('.plus-menu [data-action]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const act = btn.dataset.action;
+      plusMenu.classList.remove('open');
+      if (act === 'photos' || act === 'files') {
+        fileInput.click();
+      } else if (act === 'camera') {
+        cameraInput.click();
+      } else if (act === 'image') {
+        promptEl.value = 'Rasm yaratish: ';
+        promptEl.focus();
+      } else if (act === 'video') {
+        promptEl.value = 'Video ssenariy va g‘oya yaratish: ';
+        promptEl.focus();
+      } else if (act === 'music') {
+        promptEl.value = 'Musiqa va qo‘shiq matni yaratish: ';
+        promptEl.focus();
+      } else if (act === 'search') {
+        libraryPanel.style.display = 'block';
+        bookQuery.focus();
+      }
+    });
+  });
+
+  modelButton?.addEventListener('click', () => {
+    showToast('Model: IDROX AI');
+  });
+
+  languageSelect?.addEventListener('change', () => {
+    const lang = languageSelect.value;
+    localStorage.setItem('idrox_lang', lang);
+    const map = {
+      uz: 'IDROX AI’dan so‘rang...',
+      ru: 'Спросите IDROX AI...',
+      en: 'Ask IDROX AI...'
+    };
+    promptEl.placeholder = map[lang] || 'IDROX AI’dan so‘rang...';
+    showToast('Til o‘zgartirildi: ' + lang.toUpperCase());
+  });
+
+  moreTop?.addEventListener('click', () => {
+    showToast('Barcha tugmalar faol');
+  });
+
+  // Voice Input
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognition = null;
+  if (SpeechRec && micButton) {
+    recognition = new SpeechRec();
+    recognition.lang = 'uz-UZ';
+    recognition.interimResults = false;
+    recognition.onresult = (ev) => {
+      const transcript = ev.results?.[0]?.[0]?.transcript || '';
+      if (transcript) {
+        promptEl.value = (promptEl.value ? promptEl.value + ' ' : '') + transcript;
+        promptEl.dispatchEvent(new Event('input'));
+      }
+    };
+    recognition.onend = () => micButton.classList.remove('listening');
+    recognition.onerror = () => {
+      micButton.classList.remove('listening');
+      showToast('Mikrofon ishlamadi');
+    };
+    micButton.addEventListener('click', () => {
+      if (micButton.classList.contains('listening')) {
+        recognition.stop();
+      } else {
+        recognition.lang = languageSelect.value === 'ru' ? 'ru-RU' : languageSelect.value === 'en' ? 'en-US' : 'uz-UZ';
+        micButton.classList.add('listening');
+        recognition.start();
+      }
+    });
+  } else if (micButton) {
+    micButton.addEventListener('click', () => showToast('Brauzer ovoz kiritishni qo‘llamaydi'));
+  }
+
+  function extractReplyText(data) {
+    if (!data || typeof data !== 'object') return '';
+    return (
+      data.reply ||
+      data.text ||
+      data.response ||
+      data.message ||
+      data.answer ||
+      data.content ||
+      data.output ||
+      data.choices?.[0]?.message?.content ||
+      data.choices?.[0]?.text ||
+      data.candidates?.[0]?.content?.parts?.[0]?.text ||
+      ''
+    );
+  }
+
+  function buildSmartLocalReply(userText, currentMode) {
+    const clean = userText.replace(/^(Talabalar uchun o‘quv reja va konspekt tayyorlab ber:\s*)/i, '').trim() || userText;
+    if (currentMode === 'task' || /reja|konspekt|insho|vazifa/i.test(userText)) {
+      return [
+        `📘 Mavzu bo‘yicha o‘quv reja va konspekt: "${clean}"`,
+        '',
+        '1. Kirish va asosiy tushuncha: mavzuning maqsadi, dolzarbligi va asosiy atamalar.',
+        '2. Asosiy qism: dalillar, misollar va amaliy xulosalar.',
+        '3. Xulosa va tekshiruv: asosiy fikrlarni umumlashtirish va mustahkamlash.',
+        '',
+        '💡 Eslatma: serverdagi AI API ulanmagan yoki javob qaytarmagan holatda vaqtinchalik lokal reja ko‘rsatildi.'
+      ].join('\n');
+    }
+    return `Xabaringiz qabul qilindi: "${clean}".`;
+  }
+
+  async function sendPrompt() {
+    const text = promptEl.value.trim();
+    if (!text && !attachments.length) {
+      showToast('Xabar yozing');
+      return;
+    }
+
+    stopSpeaking();
+
+    if (!getActiveChat()) {
+      const id = 'c_' + Date.now();
+      chats.unshift({ id, title: (text || attachments[0].name).slice(0, 32), messages: [] });
+      activeChatId = id;
+    }
+
+    const chat = getActiveChat();
+    const attNames = attachments.map((a) => `[Fayl: ${a.name}]`).join(' ');
+    const fullUserText = [text, attNames].filter(Boolean).join('\n');
+
+    if (chat.messages.length === 0) {
+      chat.title = (text || attachments[0].name).slice(0, 32);
+    }
+
+    chat.messages.push({ role: 'user', content: fullUserText });
+    promptEl.value = '';
+    promptEl.style.height = 'auto';
+    attachments = [];
+    renderAttachments();
+    saveChats();
+    renderMessages();
+
+    sendButton.disabled = true;
+    const thinkingId = 't_' + Date.now();
+    chat.messages.push({ id: thinkingId, role: 'assistant', content: '⏳ Javob tayyorlanmoqda...' });
+    renderMessages();
+
+    try {
+      const endpoints = ['/api/chat', '/api/gemini', '/api/openrouter', '/api/ask', '/api/ai'];
+      let replyText = '';
+      let lastError = '';
+
+      for (const ep of endpoints) {
+        try {
+          const r = await fetch(ep, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              prompt: fullUserText,
+              message: fullUserText,
+              mode,
+              lang: languageSelect?.value || 'uz',
+              messages: chat.messages.filter((m) => m.id !== thinkingId)
+            })
+          });
+          const rawText = await r.text();
+          let parsed = null;
+          try {
+            parsed = JSON.parse(rawText);
+          } catch (_) {
+            if (r.ok && rawText && !rawText.trim().startsWith('<!doctype') && !rawText.trim().startsWith('<html')) {
+              replyText = rawText.trim();
+            }
+          }
+
+          if (parsed) {
+            const extracted = extractReplyText(parsed);
+            if (extracted) {
+              replyText = extracted;
+              break;
+            }
+            if (parsed.error) {
+              lastError = typeof parsed.error === 'string' ? parsed.error : (parsed.error.message || JSON.stringify(parsed.error));
+            }
+          }
+          if (replyText) break;
+        } catch (err) {
+          lastError = err.message || 'Tarmoq xatosi';
+        }
+      }
+
+      if (!replyText) {
+        replyText = buildSmartLocalReply(fullUserText, mode) + (lastError ? `\n\n[API xabari: ${lastError}]` : '');
+      }
+
+      const idx = chat.messages.findIndex((m) => m.id === thinkingId);
+      if (idx !== -1) {
+        chat.messages[idx] = { role: 'assistant', content: String(replyText), feedback: null };
+      } else {
+        chat.messages.push({ role: 'assistant', content: String(replyText), feedback: null });
+      }
+    } finally {
+      sendButton.disabled = false;
+      saveChats();
+      renderMessages();
+    }
+  }
+
+  sendButton?.addEventListener('click', sendPrompt);
+  promptEl?.addEventListener('input', () => {
+    promptEl.style.height = 'auto';
+    promptEl.style.height = Math.min(promptEl.scrollHeight, 130) + 'px';
+  });
+  promptEl?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendPrompt();
+    }
+  });
+
+  // Library Search (/api/google-search)
+  async function searchLibraryBooks() {
+    const q = bookQuery.value.trim();
+    if (!q) {
+      bookResults.innerHTML = '<div class="empty-note">Kitob nomini kiriting.</div>';
+      return;
+    }
+    bookSearchBtn.disabled = true;
+    bookSearchBtn.textContent = '...';
+    bookResults.innerHTML = '<div class="empty-note">Qidirilmoqda...</div>';
+
+    try {
+      const res = await fetch(`/api/google-search?q=${encodeURIComponent(q)}`);
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        throw new Error(data.error || 'Qidiruv xatoligi');
+      }
+      const items = data.items || [];
+      if (!items.length) {
+        bookResults.innerHTML = '<div class="empty-note">Natija topilmadi.</div>';
+        return;
+      }
+      bookResults.innerHTML = items.map((it) => `
+        <div class="book-item">
+          <div class="book-title">${it.title || 'Kitob'}</div>
+          <div class="book-snippet">${it.snippet || ''}</div>
+          <a class="book-link" href="${it.link}" target="_blank" rel="noopener noreferrer">Manbani ochish ↗</a>
+        </div>
+      `).join('');
+    } catch (err) {
+      bookResults.innerHTML = `<div class="empty-note" style="color:#b91c1c;">Xatolik: ${err.message}</div>`;
+    } finally {
+      bookSearchBtn.disabled = false;
+      bookSearchBtn.textContent = 'Qidirish';
+    }
+  }
+
+  bookSearchBtn?.addEventListener('click', searchLibraryBooks);
+  bookQuery?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') searchLibraryBooks();
+  });
+
+  const savedLang = localStorage.getItem('idrox_lang');
+  if (savedLang && languageSelect) {
+    languageSelect.value = savedLang;
+  }
+
+  renderHistory();
+  renderMessages();
+})();
+</script>
+</body>
+</html>

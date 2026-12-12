@@ -547,10 +547,23 @@ footer {
     results.innerHTML = "";
 
     try {
-      const url = "/api/library_exact?q=" + encodeURIComponent(q);
+      const url = "/api/library?action=search&q=" + encodeURIComponent(q);
 
-      const response = await fetch(url);
-      const data = await response.json();
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 20000);
+      let response;
+      let data;
+      try {
+        response = await fetch(url, {
+          method: "GET",
+          headers: { "Accept": "application/json" },
+          signal: controller.signal,
+          cache: "no-store"
+        });
+        data = await response.json();
+      } finally {
+        clearTimeout(timeout);
+      }
 
       if (!response.ok) {
         throw new Error(data.error || "Server xatosi");
@@ -565,8 +578,11 @@ footer {
       renderBooks(currentBooks);
 
     } catch (error) {
-      status.textContent =
-        "Qidiruvda xatolik: " + error.message;
+      const message = error && error.name === "AbortError"
+        ? "Qidiruv vaqti tugadi. Yana urinib ko‘ring."
+        : (error && error.message) || "Noma’lum xatolik";
+      status.textContent = "Qidiruvda xatolik: " + message;
+      results.innerHTML = '<div class="empty">Kitoblarni yuklab bo‘lmadi. Internet yoki serverni tekshiring.</div>';
     }
   }
 

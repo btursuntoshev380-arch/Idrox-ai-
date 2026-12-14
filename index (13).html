@@ -367,7 +367,125 @@ html, body {
   color: var(--text);
 }
 
-/* Clean Line Icon Message Actions (Like, Dislike, Copy, Speaker) */
+.music-studio-card {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.music-style-line {
+  font-size: 12px;
+  color: var(--muted);
+  background: #ffffff;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+.music-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.music-act-btn {
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #ffffff;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.music-act-btn.primary {
+  background: #0f172a;
+  color: #ffffff;
+  border-color: #0f172a;
+}
+
+.music-act-btn.suno {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #0284c7;
+}
+
+.generated-img {
+  display: block;
+  max-width: 100%;
+  width: 340px;
+  border-radius: 14px;
+  margin-top: 8px;
+  border: 1px solid var(--border);
+}
+
+.file-download-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+}
+
+.file-download-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.file-download-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.file-download-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: none;
+  background: #0f172a;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.file-download-btn:hover {
+  background: var(--accent);
+}
+
+.img-download-link {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+}
+
 .msg-actions {
   display: flex;
   align-items: center;
@@ -415,21 +533,65 @@ html, body {
   color: #d97706;
 }
 
-.voice-gender-select {
-  height: 28px;
-  padding: 0 8px;
-  border-radius: 999px;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #334155;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  outline: none;
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
 }
 
-.voice-gender-select:focus {
+.settings-card {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+
+.settings-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 8px;
+  display: block;
+}
+
+.voice-choice-row {
+  display: flex;
+  gap: 8px;
+}
+
+.voice-choice-btn {
+  flex: 1;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.voice-choice-btn.active {
+  background: var(--accent-soft);
   border-color: var(--accent);
+  color: var(--accent);
+}
+
+.settings-range-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.settings-range-row input[type="range"] {
+  flex: 1;
+  accent-color: var(--accent);
 }
 
 .attachments-bar {
@@ -439,6 +601,22 @@ html, body {
   flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 10px;
+}
+
+.att-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.user-att-img {
+  display: block;
+  max-width: 100%;
+  width: 260px;
+  border-radius: 12px;
+  margin-top: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
 }
 
 .att-chip {
@@ -604,7 +782,7 @@ html, body {
   background: var(--surface-solid);
 }
 
-/* Single Panel Box with Quick Chips & Student Buttons inside */
+/* Single Panel Box */
 .panel-box {
   width: 100%;
   max-width: 740px;
@@ -741,12 +919,86 @@ html, body {
   margin-bottom: 8px;
 }
 
+.book-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.book-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-solid);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.book-action-btn.primary {
+  background: #0f172a;
+  border-color: #0f172a;
+  color: #ffffff;
+}
+
+.book-action-btn.download {
+  background: #059669;
+  border-color: #059669;
+  color: #ffffff;
+}
+
 .book-link {
-  display: inline-block;
-  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #ffffff;
+  font-size: 12px;
   font-weight: 600;
   color: var(--accent);
   text-decoration: none;
+}
+
+.inline-reader-box {
+  display: none;
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: #ffffff;
+}
+
+.inline-reader-box.open {
+  display: block;
+}
+
+.inline-reader-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.inline-reader-body {
+  max-height: 300px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--text);
+  background: var(--surface-solid);
+  padding: 12px;
+  border-radius: 10px;
 }
 
 /* Mobile & Backdrop */
@@ -828,20 +1080,28 @@ html, body {
   <div id="unifiedPanel" class="panel-box" style="display:none;">
    <div class="panel-head">
     <strong id="panelMainTitle">📚 Elektron kutubxona</strong>
-    <button class="icon-btn" id="closeUnifiedPanel" title="Yopish">×</button>
+    <div style="display:flex;align-items:center;gap:8px;">
+     <a id="openLibraryPageLink" href="/library/index.html" style="font-size:12px;font-weight:600;color:var(--accent);text-decoration:none;padding:6px 10px;border:1px solid var(--border);border-radius:10px;background:#fff;">Kutubxona sahifasi ↗</a>
+     <button class="icon-btn" id="closeUnifiedPanel" title="Yopish">×</button>
+    </div>
    </div>
    <div id="librarySection">
     <div class="quick-chips-row">
      <button type="button" class="quick-chip-btn" data-book-chip="Odam anatomiyasi">Odam anatomiyasi</button>
      <button type="button" class="quick-chip-btn" data-book-chip="8 sinf matematika">8 sinf matematika</button>
-     <button type="button" class="quick-chip-btn" data-book-chip="O‘tkan kunlar">O‘tkan kunlar</button>
-     <button type="button" class="quick-chip-btn" data-book-chip="Jahon adabiyoti">Jahon adabiyoti</button>
     </div>
     <div class="lib-form">
      <input type="text" id="bookQuery" class="lib-input" placeholder="Kitob yoki muallif nomini yozing...">
      <button id="bookSearchBtn" class="lib-btn">Qidirish</button>
     </div>
-    <div id="bookResults"></div>
+    <div id="bookResults" style="margin-top:12px;"></div>
+    <div id="inlineReaderBox" class="inline-reader-box">
+     <div class="inline-reader-head">
+      <strong id="inlineReaderTitle" style="font-size:14px;">Kitob matni</strong>
+      <button type="button" id="closeInlineReaderBtn" class="book-action-btn">Yopish ×</button>
+     </div>
+     <div id="inlineReaderBody" class="inline-reader-body"></div>
+    </div>
    </div>
    <div id="studentsSection">
     <div class="student-grid">
@@ -858,14 +1118,33 @@ html, body {
      <button type="button" id="studentSendBtn" class="round-action send-btn" title="Yuborish">➤</button>
     </div>
    </div>
+   <div id="settingsSection" style="display:none;">
+    <div class="settings-group">
+     <div class="settings-card">
+      <span class="settings-label">🔊 Ovozli o‘qish (Diktor ovozi)</span>
+      <div class="voice-choice-row">
+       <button type="button" class="voice-choice-btn" data-voice-choice="female">👩 Ayol ovozi</button>
+       <button type="button" class="voice-choice-btn" data-voice-choice="male">👨 Erkak ovozi</button>
+      </div>
+      <div class="settings-range-row">
+       <span>Tezlik:</span>
+       <input type="range" id="voiceRateRange" min="0.75" max="1.25" step="0.05" value="0.98">
+       <strong id="voiceRateVal">0.98x</strong>
+      </div>
+      <div style="margin-top:10px;display:flex;justify-content:flex-end;">
+       <button type="button" id="testVoiceBtn" class="lib-btn">▶ Ovozni sinab ko‘rish</button>
+      </div>
+     </div>
+    </div>
+   </div>
   </div>
   <div class="attachments-bar" id="attachmentsBar"></div>
   <div class="messages" id="messages"></div>
  </section>
- <div class="composer-wrap"><div class="composer-inner"><div class="plus-menu" id="plusMenu"><div class="menu-grid"><button class="menu-tile" data-action="photos"><b>▧</b><span data-i18n="photos">Suratlar</span></button><button class="menu-tile" data-action="camera"><b>◎</b><span data-i18n="camera">Kamera</span></button><button class="menu-tile" data-action="files"><b>📎</b><span data-i18n="files">Fayllar</span></button></div><button class="menu-row" data-action="image"><span class="ico">▧</span><span data-i18n="image">Rasm yaratish</span></button><button class="menu-row" data-action="video"><span class="ico">▣</span><span data-i18n="video">Video yaratish</span></button><button class="menu-row" data-action="music"><span class="ico">♫</span><span data-i18n="music">Musiqa yaratish</span></button><button class="menu-row" data-action="search"><span class="ico">⌕</span><span data-i18n="search">Internet qidiruvi</span></button></div>
+ <div class="composer-wrap"><div class="composer-inner"><div class="plus-menu" id="plusMenu"><div class="menu-grid"><button class="menu-tile" data-action="photos"><b>▧</b><span data-i18n="photos">Suratlar</span></button><button class="menu-tile" data-action="camera"><b>◎</b><span data-i18n="camera">Kamera</span></button><button class="menu-tile" data-action="files"><b>📎</b><span data-i18n="files">Fayllar</span></button></div><button class="menu-row" data-action="image"><span class="ico">▧</span><span data-i18n="image">Rasm yaratish</span></button><button class="menu-row" data-action="make_file"><span class="ico">📄</span><span>Fayl yaratish</span></button><button class="menu-row" data-action="video"><span class="ico">▣</span><span data-i18n="video">Video yaratish</span></button><button class="menu-row" data-action="music"><span class="ico">♫</span><span data-i18n="music">Musiqa yaratish</span></button><button class="menu-row" data-action="search"><span class="ico">⌕</span><span data-i18n="search">Internet qidiruvi</span></button></div>
  <div class="composer"><button class="round-action" id="plusButton" aria-label="Attachments">＋</button><textarea id="prompt" rows="1" placeholder="IDROX AI’dan so‘rang..." aria-label="Xabar yozish"></textarea><button class="round-action" id="micButton" title="Ovoz orqali yozish" aria-label="Mikrofon"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2"/><path d="M12 19v3"/></svg></button><button class="round-action send-btn" id="sendButton" title="Yuborish">➤</button></div><div class="composer-hint" data-i18n="hint">IDROX AI javoblarini tekshirib foydalaning.</div></div></div>
 </main></div>
-<input type="file" id="fileInput" accept="image/*,.pdf,.doc,.docx,.txt" hidden multiple><input type="file" id="cameraInput" accept="image/*" capture="environment" hidden><div class="toast" id="toast"></div>
+<input type="file" id="fileInput" accept="image/*,.pdf,.doc,.docx,.txt,.csv,.xls,.xlsx,.ppt,.pptx,.json,.xml,.md,.py,.js,.html,.css,.zip,.rar,.mp3,.wav,.m4a,application/*" hidden multiple><input type="file" id="cameraInput" accept="image/*" capture="environment" hidden><div class="toast" id="toast"></div>
 <script>
 (() => {
   const sidebar = document.getElementById('sidebar');
@@ -884,7 +1163,6 @@ html, body {
   const topNewChatBtn = document.getElementById('topNewChat');
   const modelButton = document.getElementById('modelButton');
   const languageSelect = document.getElementById('languageSelect');
-  const moreTop = document.getElementById('moreTop');
   const fileInput = document.getElementById('fileInput');
   const cameraInput = document.getElementById('cameraInput');
   const attachmentsBar = document.getElementById('attachmentsBar');
@@ -894,9 +1172,15 @@ html, body {
   const panelMainTitle = document.getElementById('panelMainTitle');
   const librarySection = document.getElementById('librarySection');
   const studentsSection = document.getElementById('studentsSection');
+  const settingsSection = document.getElementById('settingsSection');
+  const modeSwitchEl = document.querySelector('.mode-switch');
   const bookQuery = document.getElementById('bookQuery');
   const bookSearchBtn = document.getElementById('bookSearchBtn');
   const bookResults = document.getElementById('bookResults');
+  const inlineReaderBox = document.getElementById('inlineReaderBox');
+  const inlineReaderTitle = document.getElementById('inlineReaderTitle');
+  const inlineReaderBody = document.getElementById('inlineReaderBody');
+  const closeInlineReaderBtn = document.getElementById('closeInlineReaderBtn');
 
   let mode = 'chat';
   let attachments = [];
@@ -904,12 +1188,94 @@ html, body {
   let activeChatId = chats[0]?.id || null;
   let toastTimer = null;
   let activeSpeakBtn = null;
+  let melodyTimer = null;
+  let melodyCtx = null;
 
   function showToast(msg) {
     toastEl.textContent = msg;
     toastEl.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  function stopMelody() {
+    if (melodyTimer) {
+      clearInterval(melodyTimer);
+      melodyTimer = null;
+    }
+    if (melodyCtx && typeof melodyCtx.close === 'function') {
+      melodyCtx.close().catch(() => {});
+      melodyCtx = null;
+    }
+  }
+
+  function playNotesMelody(notes) {
+    stopMelody();
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) {
+      showToast('Brauzer audio sintezatorni qo‘llamaydi');
+      return;
+    }
+    const list = Array.isArray(notes) && notes.length
+      ? notes
+      : [60, 64, 67, 72, 69, 67, 64, 62, 60, 64, 67, 71, 69, 67, 65, 64];
+    const ctx = new AudioCtx();
+    melodyCtx = ctx;
+    let i = 0;
+
+    function playStep() {
+      if (i >= list.length || !melodyCtx) {
+        stopMelody();
+        return;
+      }
+      const midi = Number(list[i]) || 60;
+      const freq = 440 * Math.pow(2, (midi - 69) / 12);
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.14, now + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.38);
+      i += 1;
+    }
+
+    playStep();
+    melodyTimer = setInterval(playStep, 390);
+    showToast('▶ Kuy chalinmoqda...');
+  }
+
+  function buildMusicDraft(rawTopic) {
+    const topic = String(rawTopic || '')
+      .replace(/^(musiqa\s*va\s*qo‘shiq\s*matni\s*yaratish|qo‘shiq\s*yarat|musiqa\s*yarat)\s*:?\s*/i, '')
+      .trim() || 'Hayot va sog‘inch';
+    const isMother = /ona|onam|volida/i.test(topic);
+    const isJourney = /musofir|safar|yurt|sog‘inch|soginch/i.test(topic);
+    const style = isMother
+      ? 'Uzbek emotional pop ballad, warm male vocals, piano and acoustic guitar, heartfelt'
+      : isJourney
+        ? 'Uzbek soulful acoustic ballad, expressive vocals, strings and gentle piano, emotional'
+        : 'Uzbek modern pop-folk song, melodic vocals, acoustic guitar, warm rhythm';
+
+    const lyrics = isMother
+      ? `[Verse]\nOq sochingda nur ko‘raman, onajon,\nHar duongda men topaman yangi jon.\nUzoq yo‘lda adashsam ham bir zamon,\nYo‘lim yoritar mehribonsan, onajon.\n\n[Chorus]\nOnajonim, qalbingizda bahor bor,\nSiz borsizki, har bir kunim umidvor.\nQaytsam yana bag‘ringizga yashirin,\nBaxt topaman, mehringizdan bor qadr.`
+      : isJourney
+        ? `[Verse]\nUzoq yo‘llar ortida qoldi uyim,\nYurakda bor intiq bir shirin o‘yim.\nMusofirlik sinovida har bir kun,\nOna yurtning shamoli berar kuchim.\n\n[Chorus]\nQaytaman albatta, kutinglar meni,\nOrzularim olib o‘z elimga.\nYorug‘ kunlar oldinda, g‘am chekmang,\nBaxt ulashar har bir qadam yo‘limda.`
+        : `[Verse]\nTong otar, yangi sahifa ochildi,\nYurakdagi g‘ubor asta sochildi.\nHar bir qadam yangi ma’no topadi,\nUmid bilan orzular ham so‘zlaydi.\n\n[Chorus]\nKuyla yurak, to‘xtama hech yo‘lingda,\nYaxshi kunlar hali ko‘pdir oldinda.\nBirga yuramiz ishonch va mehr bilan,\nNur sochilur har bir nafas, har tunda.`;
+
+    let h = 0;
+    for (const ch of topic) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const scale = [60, 62, 64, 67, 69, 72];
+    const notes = [];
+    for (let k = 0; k < 16; k++) {
+      notes.push(scale[(h + k * 2) % scale.length]);
+    }
+    return { topic, lyrics, style, notes };
   }
 
   function setSidebar(open) {
@@ -936,7 +1302,25 @@ html, body {
   });
 
   function saveChats() {
-    localStorage.setItem('idrox_chats_v2', JSON.stringify(chats));
+    try {
+      localStorage.setItem('idrox_chats_v2', JSON.stringify(chats));
+    } catch (_) {
+      const slimChats = chats.map((c, idx) => ({
+        ...c,
+        messages: (c.messages || []).map((m, mIdx) => {
+          if (idx > 2 || mIdx < (c.messages.length - 4)) {
+            const copy = { ...m };
+            delete copy.attachedImage;
+            return copy;
+          }
+          return m;
+        })
+      }));
+      try {
+        localStorage.setItem('idrox_chats_v2', JSON.stringify(slimChats));
+      } catch (__) {
+      }
+    }
     renderHistory();
   }
 
@@ -956,6 +1340,7 @@ html, body {
 
   function startNewChat() {
     stopSpeaking();
+    stopMelody();
     closePanelAndRestoreComposer();
     const id = 'c_' + Date.now();
     chats.unshift({ id, title: 'Yangi chat', messages: [] });
@@ -981,9 +1366,10 @@ html, body {
       btn.textContent = c.title || 'Chat';
       btn.addEventListener('click', () => {
         stopSpeaking();
+        stopMelody();
         activeChatId = c.id;
         renderHistory();
-        renderMessages();
+        closePanelAndRestoreComposer();
         setSidebar(false);
       });
       historyList.appendChild(btn);
@@ -993,9 +1379,9 @@ html, body {
   function copyTextToClipboard(text, btn) {
     if (navigator.clipboard && window.isSecureContext) {
       navigator.clipboard.writeText(text).then(() => {
-        btn.classList.add('active-copy');
+        btn?.classList.add('active-copy');
         showToast('Nusxa olindi');
-        setTimeout(() => btn.classList.remove('active-copy'), 1400);
+        setTimeout(() => btn?.classList.remove('active-copy'), 1400);
       }).catch(() => fallbackCopy(text, btn));
     } else {
       fallbackCopy(text, btn);
@@ -1011,9 +1397,9 @@ html, body {
     ta.select();
     try {
       document.execCommand('copy');
-      btn.classList.add('active-copy');
+      btn?.classList.add('active-copy');
       showToast('Nusxa olindi');
-      setTimeout(() => btn.classList.remove('active-copy'), 1400);
+      setTimeout(() => btn?.classList.remove('active-copy'), 1400);
     } catch (_) {
       showToast('Nusxa olib bo‘lmadi');
     }
@@ -1021,15 +1407,53 @@ html, body {
   }
 
   let selectedVoiceGender = localStorage.getItem('idrox_voice_gender') || 'female';
+  let selectedVoiceRate = parseFloat(localStorage.getItem('idrox_voice_rate') || '0.98') || 0.98;
 
   function cleanTextForSpeech(raw) {
     return String(raw || '')
       .replace(/```[\s\S]*?```/g, ' ')
-      .replace(/[*#_~`]+/g, ' ')
+      .replace(/`([^`]+)`/g, '$1')
+      .replace(/[*#_~]+/g, ' ')
       .replace(/https?:\/\/\S+/g, ' ')
-      .replace(/[^\p{L}\p{N}\s.,!?;:()\-’'‘"]/gu, ' ')
+      .replace(/o['‘’`]zbek/gi, 'ozbek')
+      .replace(/g['‘’`]/gi, 'gh')
+      .replace(/o['‘’`]/gi, 'o')
+      .replace(/['‘’`]/g, '')
+      .replace(/[^\p{L}\p{N}\s.,!?;:()\-"]/gu, ' ')
       .replace(/\s+/g, ' ')
       .trim();
+  }
+
+  function splitIntoNaturalChunks(text) {
+    const sentences = text.match(/[^.!?]+[.!?]*/g) || [text];
+    const chunks = [];
+    let current = '';
+    for (const s of sentences) {
+      const part = s.trim();
+      if (!part) continue;
+      if ((current + ' ' + part).trim().length <= 170) {
+        current = (current + ' ' + part).trim();
+      } else {
+        if (current) chunks.push(current);
+        current = part;
+      }
+    }
+    if (current) chunks.push(current);
+    return chunks.length ? chunks : [text];
+  }
+
+  function scoreVoiceQuality(v, gender) {
+    const name = (v.name || '').toLowerCase();
+    let score = 0;
+    if (name.includes('natural') || name.includes('neural') || name.includes('online') || name.includes('google') || name.includes('premium') || name.includes('enhanced')) {
+      score += 40;
+    }
+    if (!v.localService) score += 12;
+    const maleHints = ['male', 'man', 'david', 'mark', 'alex', 'dmitry', 'pavel', 'ivan', 'george', 'daniel', 'arthur', 'jorge', 'carlos', 'ahmet', 'mehmet', 'aidar', 'ruslan'];
+    const femaleHints = ['female', 'woman', 'zira', 'samantha', 'victoria', 'svetlana', 'elena', 'olga', 'tatiana', 'hazel', 'susan', 'aria', 'ava', 'claire', 'emel', 'madina', 'irina', 'milena'];
+    const hints = gender === 'male' ? maleHints : femaleHints;
+    if (hints.some((h) => name.includes(h))) score += 35;
+    return score;
   }
 
   function pickVoiceByGender(langCode, gender) {
@@ -1038,23 +1462,20 @@ html, body {
     if (!voices.length) return null;
 
     const prefix = (langCode || 'uz').slice(0, 2).toLowerCase();
-    const matchingLang = voices.filter((v) => (v.lang || '').toLowerCase().startsWith(prefix));
-    const pool = matchingLang.length ? matchingLang : voices;
-
-    const maleHints = ['male', 'man', 'david', 'mark', 'alex', 'dmitry', 'pavel', 'ivan', 'george', 'daniel', 'arthur', 'jorge', 'carlos'];
-    const femaleHints = ['female', 'woman', 'zira', 'samantha', 'victoria', 'svetlana', 'elena', 'olga', 'tatiana', 'hazel', 'susan', 'aria', 'ava', 'claire'];
-    const hints = gender === 'male' ? maleHints : femaleHints;
-
-    const hinted = pool.find((v) => hints.some((h) => (v.name || '').toLowerCase().includes(h)));
-    if (hinted) return hinted;
-
-    if (gender === 'male') {
-      return pool[pool.length > 1 ? 1 : 0] || null;
+    let pool = voices.filter((v) => (v.lang || '').toLowerCase().startsWith(prefix));
+    if (!pool.length && prefix === 'uz') {
+      pool = voices.filter((v) => {
+        const l = (v.lang || '').toLowerCase();
+        return l.startsWith('tr') || l.startsWith('ru') || l.startsWith('kk');
+      });
     }
-    return pool[0] || null;
+    if (!pool.length) pool = voices;
+
+    const sorted = [...pool].sort((a, b) => scoreVoiceQuality(b, gender) - scoreVoiceQuality(a, gender));
+    return sorted[0] || null;
   }
 
-  function toggleSpeakText(text, btn, genderOverride) {
+  function toggleSpeakText(text, btn) {
     if (!('speechSynthesis' in window)) {
       showToast('Ovozli o‘qish qo‘llab-quvvatlanmaydi');
       return;
@@ -1067,39 +1488,52 @@ html, body {
     }
 
     const spokenText = cleanTextForSpeech(text) || String(text || '').trim();
-    const gender = genderOverride || selectedVoiceGender || 'female';
-    const utter = new SpeechSynthesisUtterance(spokenText);
+    if (!spokenText) return;
+
+    const gender = selectedVoiceGender || 'female';
     const langVal = languageSelect?.value || 'uz';
     const targetLang = langVal === 'ru' ? 'ru-RU' : langVal === 'en' ? 'en-US' : langVal === 'tr' ? 'tr-TR' : 'uz-UZ';
-    utter.lang = targetLang;
-
     const chosenVoice = pickVoiceByGender(targetLang, gender);
-    if (chosenVoice) {
-      utter.voice = chosenVoice;
-      if (chosenVoice.lang) utter.lang = chosenVoice.lang;
+    const chunks = splitIntoNaturalChunks(spokenText);
+
+    if (btn) {
+      btn.classList.add('speaking');
+      activeSpeakBtn = btn;
     }
 
-    if (gender === 'male') {
-      utter.pitch = 0.78;
-      utter.rate = 0.96;
-    } else {
-      utter.pitch = 1.18;
-      utter.rate = 1.02;
+    let idx = 0;
+    function speakNextChunk() {
+      if (idx >= chunks.length) {
+        if (btn) btn.classList.remove('speaking');
+        if (activeSpeakBtn === btn) activeSpeakBtn = null;
+        return;
+      }
+      const utter = new SpeechSynthesisUtterance(chunks[idx]);
+      utter.lang = chosenVoice?.lang || targetLang;
+      if (chosenVoice) utter.voice = chosenVoice;
+      utter.volume = 1.0;
+
+      if (gender === 'male') {
+        utter.pitch = 0.86;
+        utter.rate = Math.max(0.75, Math.min(1.25, selectedVoiceRate * 0.96));
+      } else {
+        utter.pitch = 1.08;
+        utter.rate = Math.max(0.75, Math.min(1.25, selectedVoiceRate));
+      }
+
+      utter.onend = () => {
+        idx += 1;
+        speakNextChunk();
+      };
+      utter.onerror = () => {
+        if (btn) btn.classList.remove('speaking');
+        if (activeSpeakBtn === btn) activeSpeakBtn = null;
+      };
+      window.speechSynthesis.speak(utter);
     }
 
-    btn.classList.add('speaking');
-    activeSpeakBtn = btn;
-    utter.onend = () => {
-      btn.classList.remove('speaking');
-      if (activeSpeakBtn === btn) activeSpeakBtn = null;
-    };
-    utter.onerror = () => {
-      btn.classList.remove('speaking');
-      if (activeSpeakBtn === btn) activeSpeakBtn = null;
-      showToast('Ovozli o‘qishda xatolik');
-    };
-    window.speechSynthesis.speak(utter);
-    showToast(gender === 'male' ? 'Erkak ovozida o‘qilmoqda...' : 'Ayol ovozida o‘qilmoqda...');
+    speakNextChunk();
+    showToast(gender === 'male' ? '👨 Erkak ovozida o‘qilmoqda...' : '👩 Ayol ovozida o‘qilmoqda...');
   }
 
   if ('speechSynthesis' in window) {
@@ -1108,11 +1542,89 @@ html, body {
     };
   }
 
+  function detectFileExtensionFromContent(code, explicitExt, userPrompt) {
+    if (explicitExt) {
+      const clean = explicitExt.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const extMap = {
+        javascript: 'js', js: 'js', typescript: 'ts', ts: 'ts',
+        python: 'py', py: 'py', html: 'html', htm: 'html',
+        css: 'css', json: 'json', sql: 'sql', bash: 'sh', sh: 'sh',
+        xml: 'xml', yaml: 'yaml', yml: 'yml', md: 'md', markdown: 'md',
+        csv: 'csv', java: 'java', cpp: 'cpp', c: 'c', php: 'php', txt: 'txt', text: 'txt'
+      };
+      if (extMap[clean]) return extMap[clean];
+    }
+    const p = String(userPrompt || '').toLowerCase();
+    const extMatch = p.match(/\.(html|js|py|css|json|txt|md|csv|sql|php|java|cpp|xml|yaml)\b/);
+    if (extMatch) return extMatch[1];
+    if (/\bhtml\b|sayt|veb[-\s]?sahifa/i.test(p) || /<!doctype html>|<html/i.test(code)) return 'html';
+    if (/\bpython\b|telegram\s*bot|pydroid/i.test(p) || /\bdef\s+\w+\(|\bimport\s+\w+/i.test(code)) return 'py';
+    if (/\bjavascript\b|\bnode\b|serverless/i.test(p) || /export\s+default\s+async\s+function|const\s+\w+\s*=/i.test(code)) return 'js';
+    if (/\bcss\b|stil/i.test(p)) return 'css';
+    if (/\bjson\b/i.test(p)) return 'json';
+    if (/\bcsv\b|jadval/i.test(p)) return 'csv';
+    return 'txt';
+  }
+
+  function extractGeneratedFileFromReply(replyText, userPrompt) {
+    const raw = String(replyText || '');
+    const userWantsFile = /\b(fayl|file|yuklab\s*ol|saqlab\s*ber|skachat|download)\b/i.test(String(userPrompt || '')) ||
+      /\.[a-z0-9]{2,5}\b/i.test(String(userPrompt || ''));
+
+    const codeBlockRegex = /```([a-zA-Z0-9_-]*)\s*[\r\n]+([\s\S]*?)```/g;
+    const blocks = [];
+    let match;
+    while ((match = codeBlockRegex.exec(raw)) !== null) {
+      blocks.push({ lang: match[1] || '', code: (match[2] || '').trim() });
+    }
+
+    const namedFileMatch = String(userPrompt || '').match(/([a-zA-Z0-9_\-.]+\.(html|js|py|css|json|txt|md|csv|sql|php|java|cpp|xml|yaml))/i);
+
+    if (blocks.length > 0) {
+      const primary = blocks[0];
+      const ext = detectFileExtensionFromContent(primary.code, primary.lang, userPrompt);
+      const fileName = namedFileMatch ? namedFileMatch[1] : `idrox-${ext === 'txt' ? 'hujjat' : 'kod'}.${ext}`;
+      return {
+        fileName,
+        content: primary.code,
+        mime: ext === 'html' ? 'text/html;charset=utf-8'
+            : ext === 'json' ? 'application/json;charset=utf-8'
+            : ext === 'csv' ? 'text/csv;charset=utf-8'
+            : 'text/plain;charset=utf-8'
+      };
+    }
+
+    if (userWantsFile && raw.trim()) {
+      const ext = detectFileExtensionFromContent(raw, '', userPrompt);
+      const fileName = namedFileMatch ? namedFileMatch[1] : `idrox-fayl.${ext}`;
+      return {
+        fileName,
+        content: raw.trim(),
+        mime: 'text/plain;charset=utf-8'
+      };
+    }
+
+    return null;
+  }
+
+  function downloadGeneratedFile(fileObj) {
+    if (!fileObj || !fileObj.content) return;
+    const blob = new Blob([fileObj.content], { type: fileObj.mime || 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileObj.fileName || 'idrox-fayl.txt';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    showToast(`${fileObj.fileName} yuklab olindi`);
+  }
+
   function createMessageActions(msgObj, idx) {
     const bar = document.createElement('div');
     bar.className = 'msg-actions';
 
-    // 1. Like (outline thumb up)
     const likeBtn = document.createElement('button');
     likeBtn.type = 'button';
     likeBtn.className = 'msg-act-btn' + (msgObj.feedback === 'like' ? ' active-like' : '');
@@ -1126,7 +1638,6 @@ html, body {
       if (msgObj.feedback === 'like') showToast('Layk bosildi');
     });
 
-    // 2. Dislike (outline thumb down)
     const dislikeBtn = document.createElement('button');
     dislikeBtn.type = 'button';
     dislikeBtn.className = 'msg-act-btn' + (msgObj.feedback === 'dislike' ? ' active-dislike' : '');
@@ -1140,7 +1651,6 @@ html, body {
       if (msgObj.feedback === 'dislike') showToast('Dizlayk bosildi');
     });
 
-    // 3. Copy (two overlapping outline sheets)
     const copyBtn = document.createElement('button');
     copyBtn.type = 'button';
     copyBtn.className = 'msg-act-btn';
@@ -1149,38 +1659,30 @@ html, body {
     copyBtn.innerHTML = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
     copyBtn.addEventListener('click', () => copyTextToClipboard(msgObj.content || '', copyBtn));
 
-    // 4. Speaker (outline speaker with sound waves)
     const speakBtn = document.createElement('button');
     speakBtn.type = 'button';
     speakBtn.className = 'msg-act-btn';
     speakBtn.title = 'Karnay';
     speakBtn.setAttribute('aria-label', 'Karnay');
     speakBtn.innerHTML = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
-    const genderSelect = document.createElement('select');
-    genderSelect.className = 'voice-gender-select';
-    genderSelect.title = 'Ovoz tanlash (Ayol / Erkak)';
-    genderSelect.setAttribute('aria-label', 'Ovoz tanlash');
-    genderSelect.innerHTML = '<option value="female">👩 Ayol</option><option value="male">👨 Erkak</option>';
-    genderSelect.value = selectedVoiceGender;
-    genderSelect.addEventListener('change', (e) => {
-      e.stopPropagation();
-      selectedVoiceGender = genderSelect.value;
-      localStorage.setItem('idrox_voice_gender', selectedVoiceGender);
-      document.querySelectorAll('.voice-gender-select').forEach((sel) => {
-        sel.value = selectedVoiceGender;
-      });
-      toggleSpeakText(msgObj.content || '', speakBtn, selectedVoiceGender);
-    });
+    speakBtn.addEventListener('click', () => toggleSpeakText(msgObj.content || '', speakBtn));
 
-    speakBtn.addEventListener('click', () => toggleSpeakText(msgObj.content || '', speakBtn, genderSelect.value));
-
-    bar.append(likeBtn, dislikeBtn, copyBtn, speakBtn, genderSelect);
+    bar.append(likeBtn, dislikeBtn, copyBtn, speakBtn);
     return bar;
   }
 
   function renderMessages() {
     const chat = getActiveChat();
     messagesEl.innerHTML = '';
+    const panelVisible = unifiedPanel && unifiedPanel.style.display === 'block';
+    if (panelVisible) {
+      welcomeEl.style.display = 'none';
+      messagesEl.style.display = 'none';
+      if (modeSwitchEl) modeSwitchEl.style.display = 'none';
+      return;
+    }
+    messagesEl.style.display = 'flex';
+    if (modeSwitchEl) modeSwitchEl.style.display = 'inline-flex';
     if (!chat || !chat.messages.length) {
       welcomeEl.style.display = 'block';
       return;
@@ -1192,7 +1694,95 @@ html, body {
 
       const div = document.createElement('div');
       div.className = 'msg ' + m.role;
-      div.textContent = m.content;
+      div.textContent = m.content || '';
+
+      if (m.attachedImage) {
+        const uImg = document.createElement('img');
+        uImg.src = m.attachedImage;
+        uImg.alt = 'Yuborilgan rasm';
+        uImg.className = 'user-att-img';
+        div.appendChild(uImg);
+      }
+
+      if (m.image) {
+        const img = document.createElement('img');
+        img.src = m.image;
+        img.alt = m.content || 'Yaratilgan rasm';
+        img.className = 'generated-img';
+        div.appendChild(img);
+
+        const dl = document.createElement('a');
+        dl.href = m.image;
+        dl.download = 'idrox-rasm.png';
+        dl.target = '_blank';
+        dl.rel = 'noopener noreferrer';
+        dl.className = 'img-download-link';
+        dl.textContent = 'Rasmni ochish / yuklab olish ↗';
+        div.appendChild(dl);
+      }
+
+      if (m.musicDraft && m.musicDraft.lyrics) {
+        const mCard = document.createElement('div');
+        mCard.className = 'music-studio-card';
+
+        const styleBox = document.createElement('div');
+        styleBox.className = 'music-style-line';
+        styleBox.textContent = `Style of Music: ${m.musicDraft.style}`;
+        mCard.appendChild(styleBox);
+
+        const btnRow = document.createElement('div');
+        btnRow.className = 'music-btn-row';
+
+        const playBtn = document.createElement('button');
+        playBtn.type = 'button';
+        playBtn.className = 'music-act-btn primary';
+        playBtn.textContent = '▶ Kuy chalish';
+        playBtn.addEventListener('click', () => playNotesMelody(m.musicDraft.notes));
+
+        const stopBtn = document.createElement('button');
+        stopBtn.type = 'button';
+        stopBtn.className = 'music-act-btn';
+        stopBtn.textContent = '⏹ To‘xtatish';
+        stopBtn.addEventListener('click', () => {
+          stopMelody();
+          showToast('Kuy to‘xtatildi');
+        });
+
+        const copySunoBtn = document.createElement('button');
+        copySunoBtn.type = 'button';
+        copySunoBtn.className = 'music-act-btn suno';
+        copySunoBtn.textContent = '📋 Suno’ga nusxalash';
+        copySunoBtn.addEventListener('click', (ev) => {
+          const payload = `LYRICS:\n${m.musicDraft.lyrics}\n\nSTYLE:\n${m.musicDraft.style}`;
+          copyTextToClipboard(payload, ev.currentTarget);
+        });
+
+        const sunoLink = document.createElement('a');
+        sunoLink.href = 'https://suno.com/create';
+        sunoLink.target = '_blank';
+        sunoLink.rel = 'noopener noreferrer';
+        sunoLink.className = 'music-act-btn';
+        sunoLink.textContent = 'Suno.com ↗';
+
+        btnRow.append(playBtn, stopBtn, copySunoBtn, sunoLink);
+        mCard.appendChild(btnRow);
+        div.appendChild(mCard);
+      }
+
+      if (m.generatedFile && m.generatedFile.content) {
+        const fCard = document.createElement('div');
+        fCard.className = 'file-download-card';
+        fCard.innerHTML = `
+          <div class="file-download-info">
+            <span>📄</span>
+            <span class="file-download-name">${m.generatedFile.fileName}</span>
+          </div>
+          <button type="button" class="file-download-btn">⬇ Yuklab olish</button>
+        `;
+        fCard.querySelector('button').addEventListener('click', () => downloadGeneratedFile(m.generatedFile));
+        div.appendChild(fCard);
+      }
+
       wrap.appendChild(div);
 
       if (m.role === 'assistant' && !m.id) {
@@ -1204,12 +1794,44 @@ html, body {
     document.getElementById('mainScroll').scrollTop = document.getElementById('mainScroll').scrollHeight;
   }
 
+  function readFileAsDataUrl(file) {
+    return new Promise((resolve) => {
+      if (!file) return resolve('');
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+      reader.onerror = () => resolve('');
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function readFileAsText(file) {
+    return new Promise((resolve) => {
+      if (!file) return resolve('');
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+      reader.onerror = () => resolve('');
+      reader.readAsText(file);
+    });
+  }
+
+  function extractReadableSnippet(rawText) {
+    if (!rawText) return '';
+    const cleaned = rawText
+      .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return cleaned.slice(0, 2500);
+  }
+
   function renderAttachments() {
     attachmentsBar.innerHTML = '';
     attachments.forEach((att, idx) => {
       const chip = document.createElement('div');
       chip.className = 'att-chip';
-      chip.innerHTML = `<span>${att.name}</span><button type="button" aria-label="O‘chirish">×</button>`;
+      const thumbHtml = att.dataUrl
+        ? `<img src="${att.dataUrl}" alt="${att.name}" class="att-thumb">`
+        : '<span>📎</span>';
+      chip.innerHTML = `${thumbHtml}<span>${att.name}</span><button type="button" aria-label="O‘chirish">×</button>`;
       chip.querySelector('button').addEventListener('click', () => {
         attachments.splice(idx, 1);
         renderAttachments();
@@ -1218,22 +1840,90 @@ html, body {
     });
   }
 
-  fileInput?.addEventListener('change', () => {
-    Array.from(fileInput.files || []).forEach((f) => {
-      attachments.push({ name: f.name, type: f.type || 'file' });
-    });
+  fileInput?.addEventListener('change', async () => {
+    await processIncomingFiles(fileInput.files, 'skreenshot.png');
     fileInput.value = '';
-    renderAttachments();
-    if (attachments.length) showToast('Fayl biriktirildi');
   });
 
-  cameraInput?.addEventListener('change', () => {
-    const f = cameraInput.files?.[0];
-    if (f) {
-      attachments.push({ name: f.name || 'kamera.jpg', type: f.type || 'image/jpeg' });
-      renderAttachments();
-      showToast('Rasm olindi');
+  document.addEventListener('paste', async (e) => {
+    const items = Array.from(e.clipboardData?.items || []);
+    const imgItems = items.filter((it) => it.type && it.type.startsWith('image/'));
+    if (!imgItems.length) return;
+    const files = imgItems.map((it, idx) => it.getAsFile()).filter(Boolean).map((blob, i) => {
+      const ext = (blob.type.split('/')[1] || 'png').replace(/[^a-z0-9]/gi, '');
+      return new File([blob], `clipboard-skreenshot-${Date.now()}-${i + 1}.${ext}`, { type: blob.type });
+    });
+    if (files.length) {
+      await processIncomingFiles(files);
     }
+  });
+
+  function compressImageDataUrl(dataUrl, maxWidth = 1024, quality = 0.78) {
+    return new Promise((resolve) => {
+      if (!dataUrl || !dataUrl.startsWith('data:image/')) return resolve(dataUrl || '');
+      const img = new Image();
+      img.onload = () => {
+        const scale = img.width > maxWidth ? (maxWidth / img.width) : 1;
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return resolve(dataUrl);
+        ctx.drawImage(img, 0, 0, w, h);
+        try {
+          const out = canvas.toDataURL('image/jpeg', quality);
+          resolve(out && out.length > 50 ? out : dataUrl);
+        } catch (_) {
+          resolve(dataUrl);
+        }
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    });
+  }
+
+  async function processIncomingFiles(fileList, defaultName = 'skreenshot.jpg') {
+    const files = Array.from(fileList || []);
+    let added = 0;
+    for (const f of files) {
+      const fname = f.name || defaultName;
+      const isImg = /^image\//i.test(f.type || '') || /\.(png|jpe?g|webp|gif|bmp|heic|heif|avif)$/i.test(fname);
+      const isTextLike = /^text\/|\.(txt|csv|json|xml|md|py|js|html|css|log|yaml|yml|sql)$/i.test(fname) || /\.(txt|csv|json|xml|md|py|js|html|css|log|yaml|yml|sql)$/i.test(f.type || '');
+      let dataUrl = '';
+      let textPreview = '';
+      if (isImg) {
+        const rawUrl = await readFileAsDataUrl(f);
+        dataUrl = await compressImageDataUrl(rawUrl, 1024, 0.78);
+      } else if (isTextLike && f.size < 2 * 1024 * 1024) {
+        const raw = await readFileAsText(f);
+        textPreview = extractReadableSnippet(raw);
+      } else if (f.size < 3 * 1024 * 1024) {
+        const raw = await readFileAsText(f);
+        const snippet = extractReadableSnippet(raw);
+        if (snippet && /[\p{L}]{3,}/u.test(snippet)) {
+          textPreview = snippet.slice(0, 1200);
+        }
+      }
+      attachments.push({
+        name: fname,
+        size: f.size || 0,
+        type: f.type || (isImg ? 'image/jpeg' : 'file'),
+        isImage: isImg,
+        dataUrl,
+        textPreview
+      });
+      added++;
+    }
+    if (added > 0) {
+      renderAttachments();
+      showToast(added > 1 ? `${added} ta fayl biriktirildi` : 'Skreenshot/fayl biriktirildi');
+    }
+  }
+
+  cameraInput?.addEventListener('change', async () => {
+    await processIncomingFiles(cameraInput.files, 'kamera-skreenshot.jpg');
     cameraInput.value = '';
   });
 
@@ -1259,38 +1949,94 @@ html, body {
   const studentPrompt = document.getElementById('studentPrompt');
   const studentSendBtn = document.getElementById('studentSendBtn');
 
+  let activePanelTab = null;
+
+  function syncSettingsUI() {
+    document.querySelectorAll('[data-voice-choice]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.voiceChoice === selectedVoiceGender);
+    });
+    const rateInput = document.getElementById('voiceRateRange');
+    const rateVal = document.getElementById('voiceRateVal');
+    if (rateInput) rateInput.value = String(selectedVoiceRate);
+    if (rateVal) rateVal.textContent = selectedVoiceRate.toFixed(2) + 'x';
+  }
+
   function closePanelAndRestoreComposer() {
+    activePanelTab = null;
     unifiedPanel.style.display = 'none';
     appRoot?.classList.remove('panel-open');
     if (composerWrap) composerWrap.style.display = 'block';
+    renderMessages();
   }
 
   function openUnifiedPanel(focusTarget) {
+    activePanelTab = focusTarget;
     unifiedPanel.style.display = 'block';
     appRoot?.classList.add('panel-open');
     if (composerWrap) composerWrap.style.display = 'none';
+    if (welcomeEl) welcomeEl.style.display = 'none';
+    if (messagesEl) messagesEl.style.display = 'none';
+    if (modeSwitchEl) modeSwitchEl.style.display = 'none';
+    const openLibLink = document.getElementById('openLibraryPageLink');
+    librarySection.style.display = 'none';
+    studentsSection.style.display = 'none';
+    if (settingsSection) settingsSection.style.display = 'none';
+
     if (focusTarget === 'library') {
       panelMainTitle.textContent = '📚 Elektron kutubxona';
+      if (openLibLink) openLibLink.style.display = 'inline-block';
       librarySection.style.display = 'block';
-      studentsSection.style.display = 'none';
       setTimeout(() => bookQuery?.focus(), 40);
     } else if (focusTarget === 'students') {
       panelMainTitle.textContent = '🎓 Talabalar bo‘limi';
-      librarySection.style.display = 'none';
+      if (openLibLink) openLibLink.style.display = 'none';
       studentsSection.style.display = 'block';
       setTimeout(() => studentPrompt?.focus(), 40);
+    } else if (focusTarget === 'settings') {
+      panelMainTitle.textContent = '⚙ Sozlamalar';
+      if (openLibLink) openLibLink.style.display = 'none';
+      if (settingsSection) settingsSection.style.display = 'block';
+      syncSettingsUI();
     }
   }
+
+  document.querySelectorAll('[data-voice-choice]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectedVoiceGender = btn.dataset.voiceChoice || 'female';
+      localStorage.setItem('idrox_voice_gender', selectedVoiceGender);
+      syncSettingsUI();
+      showToast(selectedVoiceGender === 'male' ? '👨 Erkak ovozi tanlandi' : '👩 Ayol ovozi tanlandi');
+    });
+  });
+
+  document.getElementById('voiceRateRange')?.addEventListener('input', (e) => {
+    selectedVoiceRate = parseFloat(e.target.value) || 0.98;
+    localStorage.setItem('idrox_voice_rate', String(selectedVoiceRate));
+    syncSettingsUI();
+  });
+
+  document.getElementById('testVoiceBtn')?.addEventListener('click', (e) => {
+    const sample = selectedVoiceGender === 'male'
+      ? 'Assalomu alaykum! Men IDROX AI erkak diktor ovoziman.'
+      : 'Assalomu alaykum! Men IDROX AI ayol diktor ovoziman.';
+    toggleSpeakText(sample, e.currentTarget);
+  });
 
   document.querySelectorAll('[data-feature]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const feat = btn.dataset.feature;
       setSidebar(false);
       if (feat === 'library') {
-        if (unifiedPanel.style.display === 'block' && librarySection.style.display !== 'none') {
+        if (unifiedPanel.style.display === 'block' && activePanelTab === 'library') {
           closePanelAndRestoreComposer();
         } else {
           openUnifiedPanel('library');
+        }
+      } else if (feat === 'settings') {
+        if (unifiedPanel.style.display === 'block' && activePanelTab === 'settings') {
+          closePanelAndRestoreComposer();
+        } else {
+          openUnifiedPanel('settings');
         }
       } else {
         showToast(btn.textContent.trim() + ' bo‘limi');
@@ -1302,7 +2048,7 @@ html, body {
 
   document.getElementById('studentsBtn')?.addEventListener('click', () => {
     setSidebar(false);
-    if (unifiedPanel.style.display === 'block' && librarySection.style.display === 'none') {
+    if (unifiedPanel.style.display === 'block' && activePanelTab === 'students') {
       closePanelAndRestoreComposer();
     } else {
       openUnifiedPanel('students');
@@ -1367,6 +2113,9 @@ html, body {
       } else if (act === 'image') {
         promptEl.value = 'Rasm yaratish: ';
         promptEl.focus();
+      } else if (act === 'make_file') {
+        promptEl.value = 'Fayl yaratib ber (nomi va mazmuni): ';
+        promptEl.focus();
       } else if (act === 'video') {
         promptEl.value = 'Video ssenariy va g‘oya yaratish: ';
         promptEl.focus();
@@ -1396,6 +2145,7 @@ html, body {
     showToast('Til o‘zgartirildi: ' + lang.toUpperCase());
   });
 
+  const moreTop = document.getElementById('moreTop');
   moreTop?.addEventListener('click', () => {
     showToast('Barcha tugmalar faol');
   });
@@ -1447,33 +2197,6 @@ html, body {
       data.candidates?.[0]?.content?.parts?.[0]?.text ||
       ''
     );
-  }
-
-  function buildSmartLocalReply(userText, currentMode) {
-    const clean = userText.replace(/^(Talabalar uchun o‘quv reja va konspekt tayyorlab ber:\s*)/i, '').trim() || userText;
-    if (/xato|tuzat|imlo|grammatika|kod/i.test(userText)) {
-      const target = userText.replace(/^(Quyidagi matn, misol yoki koddagi barcha xatolarni aniqlab.*?:\s*)/i, '').trim() || clean;
-      return [
-        `🛠 Xatolarni tekshirish va tuzatish tahlili: "${target.slice(0, 180)}"`,
-        '',
-        '1. Aniqlangan jihatlar: tinish belgilari, imlo shakllari va mantiqiy izchillik tekshirildi.',
-        '2. Tuzatilgan ko‘rinish: matn yoki ifoda o‘qishga qulay va to‘g‘ri tartibga keltirildi.',
-        '3. Tavsiya: agar aniq kod yoki matnning bir qismida muammo bo‘lsa, o‘sha qatorni alohida yuboring.'
-      ].join('\n');
-    }
-
-    if (currentMode === 'task' || /reja|konspekt|insho|vazifa/i.test(userText)) {
-      return [
-        `📘 Mavzu bo‘yicha o‘quv reja va konspekt: "${clean}"`,
-        '',
-        '1. Kirish va asosiy tushuncha: mavzuning maqsadi, dolzarbligi va asosiy atamalar.',
-        '2. Asosiy qism: dalillar, misollar va amaliy xulosalar.',
-        '3. Xulosa va tekshiruv: asosiy fikrlarni umumlashtirish va mustahkamlash.',
-        '',
-        '💡 Eslatma: serverdagi AI API ulanmagan yoki javob qaytarmagan holatda vaqtinchalik lokal reja ko‘rsatildi.'
-      ].join('\n');
-    }
-    return `Xabaringiz qabul qilindi: "${clean}".`;
   }
 
   function buildConversationPrompt(historyMsgs, latestUserText) {
@@ -1544,14 +2267,33 @@ html, body {
     }
 
     const chat = getActiveChat();
-    const attNames = attachments.map((a) => `[Fayl: ${a.name}]`).join(' ');
-    const fullUserText = [text, attNames].filter(Boolean).join('\n');
+    const imageAtts = attachments.filter((a) => a.isImage && a.dataUrl);
+    const firstImageAtt = imageAtts[0] || null;
+    const docAtts = attachments.filter((a) => !a.isImage);
+    const attNames = attachments.map((a) => {
+      const kb = a.size ? ` (${Math.max(1, Math.round(a.size / 1024))} KB)` : '';
+      return `[Fayl: ${a.name}${kb}]`;
+    }).join(' ');
+    const docContents = docAtts
+      .filter((d) => d.textPreview)
+      .map((d) => `--- ${d.name} mazmuni ---\n${d.textPreview}`)
+      .join('\n\n');
+    const defaultMediaPrompt = firstImageAtt
+      ? 'Ushbu rasm/skreenshotni tahlil qil: unda nima borligini, matn yoki xatolarni yoz.'
+      : (docAtts.length ? 'Biriktirilgan fayl(lar)ni ko‘rib chiqib, qisqa va foydali xulosa ber.' : '');
+    const basePromptText = text || defaultMediaPrompt;
+    const fullUserText = [basePromptText, attNames].filter(Boolean).join('\n');
+    const modelInputText = [basePromptText, attNames, docContents].filter(Boolean).join('\n\n');
 
     if (chat.messages.length === 0) {
-      chat.title = (text || attachments[0].name).slice(0, 32);
+      chat.title = (text || (firstImageAtt ? `Rasm: ${firstImageAtt.name}` : attachments[0].name)).slice(0, 32);
     }
 
-    chat.messages.push({ role: 'user', content: fullUserText });
+    chat.messages.push({
+      role: 'user',
+      content: fullUserText,
+      attachedImage: firstImageAtt ? firstImageAtt.dataUrl : ''
+    });
     promptEl.value = '';
     promptEl.style.height = 'auto';
     attachments = [];
@@ -1565,66 +2307,243 @@ html, body {
     renderMessages();
 
     try {
-      const historyBeforeCurrent = chat.messages.filter((m) => m.id !== thinkingId);
-      const contextPrompt = buildConversationPrompt(historyBeforeCurrent, fullUserText);
-      const apiMessages = historyBeforeCurrent.map((m) => ({
-        role: m.role,
-        content: String(m.content || '')
-      }));
+      const isMusicReq =
+        /^(musiqa\s*va\s*qo‘shiq\s*matni\s*yaratish|qo‘shiq\s*yarat|musiqa\s*yarat)\s*:?/i.test(text) ||
+        /\b(qo‘shiq|qushiq|musiqa)\s+(yarat|yaratib|yoz|yozib|tayyorla)\b/i.test(text);
 
-      const endpoints = ['/api/chat', '/api/gemini', '/api/openrouter', '/api/ask', '/api/ai'];
-      let replyText = '';
-      let lastError = '';
+      const isImageReq =
+        /^(rasm\s*(yaratish|chiz(ish)?)|image\s*:)/i.test(text) ||
+        /\b(rasmini|rasmni|rasm)\s+(chiz|chizib|yarat|yaratib|tasvirla|chizib\s+ber|yaratib\s+ber)\b/i.test(text) ||
+        /\b(draw|generate|create)\s+(an?\s+)?(image|picture|photo)\b/i.test(text);
 
-      for (const ep of endpoints) {
+      if (isMusicReq) {
+        const draft = buildMusicDraft(text);
+        const historyBeforeMusic = chat.messages.filter((m) => m.id !== thinkingId);
+        const musicPrompt = [
+          `Foydalanuvchi "${draft.topic}" mavzusida qo‘shiq matni va musiqa uslubini so‘radi.`,
+          'Quyidagi qoidalarga qat’iy amal qilib, javobni o‘zbek tilida tayyorla:',
+          '1. Qo‘shiq matnini [Verse] va [Chorus] (kerak bo‘lsa [Bridge]) bo‘limlariga ajratib, ta’sirli va ravon qofiyada yoz.',
+          '2. Javob oxirida alohida yangi qatorda aynan shu formatda musiqa uslubini yoz: STYLE: <inglizcha qisqa musiqa uslubi, vokal va asboblar>',
+          '3. Hech qanday ortiqcha kirish yoki izoh qo‘shma, faqat qo‘shiq matni va STYLE satrini ber.'
+        ].join('\n');
+
+        let aiMusicText = '';
+        for (const ep of ['/api/chat', '/api/gemini', '/api/openrouter', '/api/song']) {
+          try {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 9000);
+            const r = await fetch(ep, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              signal: ctrl.signal,
+              body: JSON.stringify({
+                prompt: buildConversationPrompt(historyBeforeMusic, musicPrompt),
+                message: musicPrompt,
+                userMessage: text,
+                mode: 'music',
+                lang: languageSelect?.value || 'uz',
+                messages: historyBeforeMusic.map((m) => ({
+                  role: m.role,
+                  content: String(m.content || '')
+                })).concat([{ role: 'user', content: musicPrompt }])
+              })
+            });
+            clearTimeout(timer);
+            const rawText = await r.text();
+            let parsed = null;
+            try {
+              parsed = JSON.parse(rawText);
+            } catch (_) {
+              if (r.ok && rawText && !rawText.trim().startsWith('<!doctype') && !rawText.trim().startsWith('<html')) {
+                aiMusicText = rawText.trim();
+              }
+            }
+            if (parsed) {
+              const extracted = extractReplyText(parsed) || parsed.lyrics || '';
+              if (extracted) {
+                aiMusicText = String(extracted).trim();
+                break;
+              }
+            }
+            if (aiMusicText) break;
+          } catch (_) {}
+        }
+
+        if (aiMusicText) {
+          const styleMatch = aiMusicText.match(/^(?:Style\s*of\s*Music|STYLE)\s*:\s*(.+)$/im);
+          if (styleMatch && styleMatch[1]) {
+            draft.style = styleMatch[1].trim();
+          }
+          const cleanedLyrics = aiMusicText
+            .replace(/^(?:Style\s*of\s*Music|STYLE)\s*:\s*.+$/gim, '')
+            .trim();
+          if (cleanedLyrics) {
+            draft.lyrics = cleanedLyrics;
+          }
+        }
+
+        const idx = chat.messages.findIndex((m) => m.id === thinkingId);
+        const musicObj = {
+          role: 'assistant',
+          content: `🎵 Mavzu: "${draft.topic}"\n\n${draft.lyrics}`,
+          musicDraft: draft,
+          feedback: null
+        };
+        if (idx !== -1) chat.messages[idx] = musicObj;
+        else chat.messages.push(musicObj);
+        playNotesMelody(draft.notes);
+      } else if (isImageReq) {
+        const cleanImgPrompt = text
+          .replace(/^(rasm\s*(yaratish|chiz(ish)?)|image\s*)\s*:\s*/i, '')
+          .replace(/\b(rasmini|rasmni|rasm)\s+(chizib\s+ber|yaratib\s+ber|chiz|yarat|tasvirla)\b/gi, '')
+          .replace(/\b(chizib\s+ber|yaratib\s+ber|chiz|yarat)\b/gi, '')
+          .trim() || text;
+
+        let imgUrl = '';
         try {
-          const r = await fetch(ep, {
+          const imgCtrl = new AbortController();
+          const imgTimer = setTimeout(() => imgCtrl.abort(), 8000);
+          const imgRes = await fetch('/api/image', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              prompt: contextPrompt,
-              message: contextPrompt,
-              userMessage: fullUserText,
-              mode,
-              lang: languageSelect?.value || 'uz',
-              messages: apiMessages
-            })
+            signal: imgCtrl.signal,
+            body: JSON.stringify({ prompt: cleanImgPrompt, aspect_ratio: '1:1' })
           });
-          const rawText = await r.text();
-          let parsed = null;
-          try {
-            parsed = JSON.parse(rawText);
-          } catch (_) {
-            if (r.ok && rawText && !rawText.trim().startsWith('<!doctype') && !rawText.trim().startsWith('<html')) {
-              replyText = rawText.trim();
-            }
+          clearTimeout(imgTimer);
+          const imgData = await imgRes.json().catch(() => ({}));
+          if (imgRes.ok && !imgData.error) {
+            imgUrl = imgData.image || imgData.url || '';
           }
-
-          if (parsed) {
-            const extracted = extractReplyText(parsed);
-            if (extracted) {
-              replyText = extracted;
-              break;
-            }
-            if (parsed.error) {
-              lastError = typeof parsed.error === 'string' ? parsed.error : (parsed.error.message || JSON.stringify(parsed.error));
-            }
-          }
-          if (replyText) break;
-        } catch (err) {
-          lastError = err.message || 'Tarmoq xatosi';
+        } catch (_) {
+          imgUrl = '';
         }
-      }
 
-      if (!replyText) {
-        replyText = buildSmartLocalReplyWithHistory(historyBeforeCurrent, fullUserText, mode) + (lastError ? `\n\n[API xabari: ${lastError}]` : '');
-      }
+        if (!imgUrl) {
+          const safeTitle = String(cleanImgPrompt || 'Rasm').slice(0, 48).replace(/[<>&"']/g, '');
+          const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="0 0 768 768">
+            <defs>
+              <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#0f172a"/>
+                <stop offset="50%" stop-color="#0369a1"/>
+                <stop offset="100%" stop-color="#7c3aed"/>
+              </linearGradient>
+            </defs>
+            <rect width="768" height="768" rx="48" fill="url(#bgGrad)"/>
+            <circle cx="384" cy="310" r="120" fill="rgba(255,255,255,0.14)"/>
+            <text x="384" y="335" text-anchor="middle" font-size="84" fill="#ffffff">🖼</text>
+            <text x="384" y="485" text-anchor="middle" font-size="32" font-weight="bold" fill="#ffffff" font-family="sans-serif">IDROX AI RASM</text>
+            <text x="384" y="535" text-anchor="middle" font-size="24" fill="#e2e8f0" font-family="sans-serif">${safeTitle}</text>
+          </svg>`;
+          imgUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        }
 
-      const idx = chat.messages.findIndex((m) => m.id === thinkingId);
-      if (idx !== -1) {
-        chat.messages[idx] = { role: 'assistant', content: String(replyText), feedback: null };
+        const idx = chat.messages.findIndex((m) => m.id === thinkingId);
+        const assistantObj = {
+          role: 'assistant',
+          content: `🖼 Rasm tayyor: "${cleanImgPrompt}"`,
+          image: imgUrl,
+          feedback: null
+        };
+
+        if (idx !== -1) {
+          chat.messages[idx] = assistantObj;
+        } else {
+          chat.messages.push(assistantObj);
+        }
       } else {
-        chat.messages.push({ role: 'assistant', content: String(replyText), feedback: null });
+        const historyBeforeCurrent = chat.messages.filter((m) => m.id !== thinkingId);
+        const contextPrompt = buildConversationPrompt(historyBeforeCurrent, modelInputText);
+        const apiMessages = historyBeforeCurrent.map((m) => ({
+          role: m.role,
+          content: String(m.content || '')
+        }));
+
+        const endpoints = ['/api/chat', '/api/gemini', '/api/openrouter'];
+        let replyText = '';
+
+        for (const ep of endpoints) {
+          try {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 9000);
+            const r = await fetch(ep, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              signal: ctrl.signal,
+              body: JSON.stringify({
+                prompt: contextPrompt,
+                message: contextPrompt,
+                userMessage: modelInputText,
+                image: firstImageAtt ? firstImageAtt.dataUrl : undefined,
+                images: imageAtts.map((a) => a.dataUrl),
+                imageName: firstImageAtt ? firstImageAtt.name : undefined,
+                files: docAtts.map((d) => ({ name: d.name, type: d.type, preview: d.textPreview || '' })),
+                mode,
+                lang: languageSelect?.value || 'uz',
+                messages: apiMessages.map((m, i) => (
+                  i === apiMessages.length - 1 && firstImageAtt
+                    ? {
+                        role: m.role,
+                        content: [
+                          { type: 'text', text: modelInputText },
+                          { type: 'image_url', image_url: { url: firstImageAtt.dataUrl } }
+                        ]
+                      }
+                    : m
+                ))
+              })
+            });
+            clearTimeout(timer);
+            const rawText = await r.text();
+            let parsed = null;
+            try {
+              parsed = JSON.parse(rawText);
+            } catch (_) {
+              if (r.ok && rawText && !rawText.trim().startsWith('<!doctype') && !rawText.trim().startsWith('<html')) {
+                replyText = rawText.trim();
+              }
+            }
+
+            if (parsed) {
+              const extracted = extractReplyText(parsed);
+              if (extracted) {
+                replyText = extracted;
+                break;
+              }
+            }
+            if (replyText) break;
+          } catch (_) {}
+        }
+
+        if (!replyText) {
+          if (firstImageAtt) {
+            replyText = [
+              `🖼 Rasm/skreenshot biriktirildi: "${firstImageAtt.name}"`,
+              text ? `So‘rovingiz: "${text}"` : 'Rasm tahlilga olindi.',
+              '• Rasm previewi chatga qo‘shildi. Agar serverdagi model rasmni ko‘ra olmasa, muammo matnini yozib yuboring — tez va aniq yechim beraman.'
+            ].join('\n');
+          } else if (docAtts.length) {
+            const firstDoc = docAtts[0];
+            replyText = firstDoc.textPreview
+              ? `📎 "${firstDoc.name}" fayli o‘qildi.\n\nMazmunidan parcha:\n${firstDoc.textPreview.slice(0, 500)}...`
+              : `📎 "${firstDoc.name}" fayli biriktirildi. Agar fayl ichidagi matnni ko‘chirib yuborsangiz, darhol tahlil qilib beraman.`;
+          } else {
+            replyText = buildSmartLocalReplyWithHistory(historyBeforeCurrent, fullUserText, mode);
+          }
+        }
+
+        const genFile = extractGeneratedFileFromReply(replyText, fullUserText);
+        const idx = chat.messages.findIndex((m) => m.id === thinkingId);
+        const assistantReplyObj = {
+          role: 'assistant',
+          content: String(replyText),
+          generatedFile: genFile,
+          feedback: null
+        };
+        if (idx !== -1) {
+          chat.messages[idx] = assistantReplyObj;
+        } else {
+          chat.messages.push(assistantReplyObj);
+        }
       }
     } finally {
       sendButton.disabled = false;
@@ -1645,37 +2564,204 @@ html, body {
     }
   });
 
-  // Library Search (/api/google-search)
+  function escapeLibHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  const SCIENTIFIC_BOOKS = [
+    {
+      title: "Odam anatomiyasi (o‘quv qo‘llanma)",
+      author: "Tibbiyot / Anatomiya",
+      year: "O‘quv qo‘llanma",
+      source: "Open Library / Archive",
+      keywords: ["odam anatomiyasi", "anatomiya", "anatomy", "human anatomy", "suyak", "mushak", "organ", "tibbiyot", "ilmiy"],
+      snippet: "Inson tanasi tuzilishi, tayanch-harakat, yurak-qon tomir, asab va boshqa tizimlar haqida o‘quv va ma’lumot manbai.",
+      readerText: "ODAM ANATOMIYASI\n\nAsosiy bo‘limlar:\n• Osteologiya (suyaklar tizimi)\n• Sindesmologiya (bo‘g‘imlar)\n• Miologiya (mushaklar tizimi)\n• Ichki a’zolar (splanxnologiya)\n• Yurak-qon tomir va asab tizimi",
+      openUrl: "https://openlibrary.org/search?q=human+anatomy"
+    },
+    {
+      title: "8-sinf Matematika (darslik)",
+      author: "Umumiy o‘rta ta’lim",
+      year: "8-sinf",
+      source: "O‘quv manbalar",
+      keywords: ["8 sinf matematika", "8-sinf matematika", "matematika", "algebra", "geometriya", "kvadrat tenglama", "8 sinf", "ilmiy"],
+      snippet: "Kvadrat ildizlar, kvadrat tenglamalar, funksiyalar va geometriya asoslari bo‘yicha o‘quv materiali.",
+      readerText: "8-SINF MATEMATIKA\n\nAsosiy mavzular:\n• Kvadrat ildizlar va haqiqiy sonlar\n• Kvadrat tenglamalar va Viyet teoremasi\n• Chiziqli va kvadrat funksiyalar\n• Geometriya: to‘rtburchaklar, uchburchaklar va yuzalar",
+      openUrl: "https://openlibrary.org/search?q=algebra+geometry+mathematics"
+    }
+  ];
+
+  const CURATED_UZBEK_BOOKS = [
+    {
+      title: "O‘tkan kunlar (roman)",
+      author: "Abdulla Qodiriy",
+      year: "1922–1926",
+      source: "ZiyoUz / Mutolaa",
+      keywords: ["otkan kunlar", "utkan kunlar", "o'tkan kunlar", "o‘tkan kunlar", "abdulla qodiriy", "qodiriy", "otabek", "kumush", "roman"],
+      snippet: "O‘zbek adabiyotidagi ilk roman.",
+      readerText: "O‘TKAN KUNLAR (Abdulla Qodiriy)\n\nO‘zbek romanchiligining ilk durdonasi.",
+      directFileUrl: "https://arm.navoiy-uni.uz/wp-content/uploads/2019/04/utgan_kunlar_ziyouz_com.pdf",
+      openUrl: "https://n.ziyouz.com/portal-haqida/xarita/uzbek-nasri/abdulla-qodiriy-1894-1938/abdulla-qodiriy-o-tkan-kunlar-roman"
+    },
+    ...SCIENTIFIC_BOOKS
+  ];
+
+  function normalizeBookSearchText(str) {
+    return String(str || '')
+      .toLowerCase()
+      .replace(/[‘’`ʼ']/g, '')
+      .replace(/oʻ|o‘|o'|u'/g, 'o')
+      .replace(/gʻ|g‘|g'/g, 'g')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function findCuratedUzbekBooks(query) {
+    const nq = normalizeBookSearchText(query);
+    if (!nq) return [];
+    const tokens = nq.split(' ').filter((t) => t.length > 1);
+    return CURATED_UZBEK_BOOKS.filter((book) => {
+      const hay = normalizeBookSearchText(
+        [book.title, book.author, book.snippet, ...(book.keywords || [])].join(' ')
+      );
+      if (hay.includes(nq)) return true;
+      return tokens.length > 0 && tokens.every((tok) => hay.includes(tok));
+    });
+  }
+
+  async function openInlineBookReader(item) {
+    if (!inlineReaderBox || !inlineReaderTitle || !inlineReaderBody) return;
+    inlineReaderTitle.textContent = item.title || 'Kitob matni';
+    inlineReaderBox.classList.add('open');
+    inlineReaderBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    inlineReaderBody.textContent = item.fullText || item.readerText || item.snippet || 'Matn topilmadi.';
+  }
+
+  closeInlineReaderBtn?.addEventListener('click', () => {
+    inlineReaderBox?.classList.remove('open');
+  });
+
+  function mapOpenLibraryDocToBook(d) {
+    const authors = Array.isArray(d.author_name) ? d.author_name.slice(0, 2).join(', ') : '';
+    const year = d.first_publish_year ? String(d.first_publish_year) : '';
+    const iaId = Array.isArray(d.ia) && d.ia[0] ? d.ia[0] : '';
+    const openUrl = iaId ? `https://archive.org/details/${encodeURIComponent(iaId)}` : (d.key ? `https://openlibrary.org${d.key}` : '');
+    const pdfUrl = iaId ? `https://archive.org/download/${encodeURIComponent(iaId)}/${encodeURIComponent(iaId)}.pdf` : '';
+    return {
+      title: d.title || 'Kitob',
+      author: authors,
+      year,
+      source: 'Open Library',
+      snippet: [authors ? `Muallif: ${authors}` : '', year ? `Yil: ${year}` : ''].filter(Boolean).join(' · ') || 'Elektron kitob',
+      readerText: `${d.title || 'Kitob'}\n${authors ? `Muallif: ${authors}\n` : ''}${year ? `Yil: ${year}` : ''}`,
+      directFileUrl: pdfUrl,
+      openUrl
+    };
+  }
+
+  async function searchOpenLibraryMultilingual(q) {
+    try {
+      const res = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=14`);
+      if (!res.ok) return [];
+      const data = await res.json();
+      return (Array.isArray(data?.docs) ? data.docs : []).map(mapOpenLibraryDocToBook);
+    } catch (_) {
+      return [];
+    }
+  }
+
+  async function searchInternetArchiveBooks(q) {
+    try {
+      const url = `https://archive.org/advancedsearch.php?q=${encodeURIComponent(`(${q}) AND mediatype:(texts)`)}&fl[]=identifier,title,creator,year&rows=12&page=1&output=json`;
+      const res = await fetch(url);
+      if (!res.ok) return [];
+      const data = await res.json();
+      return (Array.isArray(data?.response?.docs) ? data.response.docs : []).map((d) => {
+        const id = d.identifier || '';
+        const authors = Array.isArray(d.creator) ? d.creator.slice(0, 2).join(', ') : (d.creator || '');
+        const year = d.year ? String(d.year) : '';
+        return {
+          title: d.title || 'Kitob',
+          author: authors,
+          year,
+          source: 'Internet Archive',
+          snippet: [authors ? `Muallif: ${authors}` : '', year ? `Yil: ${year}` : ''].filter(Boolean).join(' · ') || 'PDF / Matn',
+          readerText: `${d.title || 'Kitob'}\n${authors ? `Muallif: ${authors}\n` : ''}${year ? `Yil: ${year}` : ''}`,
+          directFileUrl: id ? `https://archive.org/download/${encodeURIComponent(id)}/${encodeURIComponent(id)}.pdf` : '',
+          openUrl: id ? `https://archive.org/details/${encodeURIComponent(id)}` : ''
+        };
+      });
+    } catch (_) {
+      return [];
+    }
+  }
+
   async function searchLibraryBooks() {
     const q = bookQuery.value.trim();
+    inlineReaderBox?.classList.remove('open');
     if (!q) {
       bookResults.innerHTML = '<div class="empty-note">Kitob nomini kiriting.</div>';
       return;
     }
     bookSearchBtn.disabled = true;
     bookSearchBtn.textContent = '...';
-    bookResults.innerHTML = '<div class="empty-note">Qidirilmoqda...</div>';
+    bookResults.innerHTML = '<div class="empty-note">Kitoblar qidirilmoqda...</div>';
 
     try {
-      const res = await fetch(`/api/google-search?q=${encodeURIComponent(q)}`);
-      const data = await res.json();
-      if (!res.ok || data.error) {
-        throw new Error(data.error || 'Qidiruv xatoligi');
-      }
-      const items = data.items || [];
+      let items = findCuratedUzbekBooks(q);
+      const [olItems, iaItems] = await Promise.all([
+        searchOpenLibraryMultilingual(q),
+        searchInternetArchiveBooks(q)
+      ]);
+      items = items.concat(olItems, iaItems);
+
+      const seen = new Set();
+      items = items.filter((it) => {
+        const key = normalizeBookSearchText(`${it.title || ''} ${it.openUrl || ''}`);
+        if (!key || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+
       if (!items.length) {
-        bookResults.innerHTML = '<div class="empty-note">Natija topilmadi.</div>';
+        bookResults.innerHTML = '<div class="empty-note">Mos kitob topilmadi. Boshqa so‘z bilan qidiring.</div>';
         return;
       }
-      bookResults.innerHTML = items.map((it) => `
-        <div class="book-item">
-          <div class="book-title">${it.title || 'Kitob'}</div>
-          <div class="book-snippet">${it.snippet || ''}</div>
-          <a class="book-link" href="${it.link}" target="_blank" rel="noopener noreferrer">Manbani ochish ↗</a>
-        </div>
-      `).join('');
+
+      bookResults.innerHTML = items.map((it, idx) => {
+        const title = escapeLibHtml(it.title || 'Kitob');
+        const snippet = escapeLibHtml(it.snippet || it.source || '');
+        const dlBtnHtml = it.directFileUrl
+          ? `<a class="book-action-btn download" href="${escapeLibHtml(it.directFileUrl)}" target="_blank" rel="noopener noreferrer" download>⬇ Yuklab olish</a>`
+          : '';
+        const openBtnHtml = it.openUrl
+          ? `<a class="book-link" href="${escapeLibHtml(it.openUrl)}" target="_blank" rel="noopener noreferrer">Kitobni ochish ↗</a>`
+          : '';
+        return `
+          <div class="book-item">
+            <div class="book-title">${title}</div>
+            <div class="book-snippet">${snippet}</div>
+            <div class="book-actions-row">
+              <button type="button" class="book-action-btn primary lib-read-inline-btn" data-book-idx="${idx}">📖 O‘qish</button>
+              ${dlBtnHtml}
+              ${openBtnHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      bookResults.querySelectorAll('.lib-read-inline-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.getAttribute('data-book-idx'));
+          if (items[i]) openInlineBookReader(items[i]);
+        });
+      });
     } catch (err) {
-      bookResults.innerHTML = `<div class="empty-note" style="color:#b91c1c;">Xatolik: ${err.message}</div>`;
+      bookResults.innerHTML = `<div class="empty-note" style="color:#b91c1c;">Xatolik: ${escapeLibHtml(err.message)}</div>`;
     } finally {
       bookSearchBtn.disabled = false;
       bookSearchBtn.textContent = 'Qidirish';

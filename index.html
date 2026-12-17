@@ -1573,6 +1573,7 @@ html, body {
   }
 
   function stopSpeaking() {
+    window.idroxStopCloud?.();
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
@@ -1659,13 +1660,19 @@ html, body {
       .replace(/`([^`]+)`/g, '$1')
       .replace(/[*#_~]+/g, ' ')
       .replace(/https?:\/\/\S+/g, ' ')
-      .replace(/o['‘’`]zbek/gi, 'ozbek')
-      .replace(/g['‘’`]/gi, 'gh')
-      .replace(/o['‘’`]/gi, 'o')
-      .replace(/['‘’`]/g, '')
       .replace(/[^\p{L}\p{N}\s.,!?;:()\-"]/gu, ' ')
       .replace(/\s+/g, ' ')
       .trim();
+  }
+
+  // O‘zbekcha ovoz bo‘lmasa, matnni turk ovozi to‘g‘ri o‘qiydigan imloga o‘giradi
+  function uzToTurkishSpelling(text) {
+    const map = { 'o‘': 'ö', 'g‘': 'ğ', sh: 'ş', ch: 'ç', j: 'c', x: 'h', q: 'k' };
+    return String(text || '')
+      .toLowerCase()
+      .replace(/([og])[‘’ʻʼ'`]/g, '$1‘')
+      .replace(/o‘|g‘|sh|ch|j|x|q/g, (m) => map[m])
+      .replace(/[‘’ʻʼ'`]/g, '');
   }
 
   function splitIntoNaturalChunks(text) {
@@ -1710,16 +1717,62 @@ html, body {
     if (!pool.length && prefix === 'uz') {
       pool = voices.filter((v) => {
         const l = (v.lang || '').toLowerCase();
-        return l.startsWith('tr') || l.startsWith('ru') || l.startsWith('kk');
+        return l.startsWith('tr');
       });
     }
-    if (!pool.length) pool = voices;
+    if (!pool.length && prefix !== 'uz') pool = voices;
 
     const sorted = [...pool].sort((a, b) => scoreVoiceQuality(b, gender) - scoreVoiceQuality(a, gender));
     return sorted[0] || null;
   }
 
-  function toggleSpeakText(text, btn) {
+  // O‘zbek tili uchun serverdagi ovoz; ishlamasa telefon ovoziga qaytadi
+  const cloudAudio = new Audio();
+  let cloudBtn = null;
+
+  function stopCloudSpeech() {
+    cloudAudio.pause();
+    cloudBtn?.classList.remove('speaking');
+    cloudBtn = null;
+  }
+
+  window.idroxStopCloud = stopCloudSpeech;
+
+  async function toggleSpeakText(text, btn) {
+    const sameButton = btn && cloudBtn === btn;
+    stopCloudSpeech();
+    if (sameButton) {
+      showToast('O‘qish to‘xtatildi');
+      return;
+    }
+    if ((languageSelect?.value || 'uz') !== 'uz') return browserSpeakText(text, btn);
+
+    stopSpeaking();
+    const token = btn || {};
+    cloudBtn = token;
+    btn?.classList.add('speaking');
+    showToast('🔊 Ovoz tayyorlanmoqda...');
+    try {
+      const r = await fetch('/api/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: cleanTextForSpeech(text), gender: selectedVoiceGender, rate: selectedVoiceRate })
+      });
+      if (!r.ok) throw new Error('tts ' + r.status);
+      const blob = await r.blob();
+      if (cloudBtn !== token) return;
+      URL.revokeObjectURL(cloudAudio.src);
+      cloudAudio.src = URL.createObjectURL(blob);
+      cloudAudio.onended = stopCloudSpeech;
+      await cloudAudio.play();
+    } catch (_) {
+      if (cloudBtn !== token) return;
+      stopCloudSpeech();
+      browserSpeakText(text, btn);
+    }
+  }
+
+  function browserSpeakText(text, btn) {
     if (!('speechSynthesis' in window)) {
       showToast('Ovozli o‘qish qo‘llab-quvvatlanmaydi');
       return;
@@ -1738,7 +1791,9 @@ html, body {
     const langVal = languageSelect?.value || 'uz';
     const targetLang = langVal === 'ru' ? 'ru-RU' : langVal === 'en' ? 'en-US' : langVal === 'tr' ? 'tr-TR' : 'uz-UZ';
     const chosenVoice = pickVoiceByGender(targetLang, gender);
-    const chunks = splitIntoNaturalChunks(spokenText);
+    const useTurkish = targetLang === 'uz-UZ' &&
+      !(chosenVoice?.lang || '').toLowerCase().startsWith('uz');
+    const chunks = splitIntoNaturalChunks(useTurkish ? uzToTurkishSpelling(spokenText) : spokenText);
 
     if (btn) {
       btn.classList.add('speaking');
@@ -1753,7 +1808,7 @@ html, body {
         return;
       }
       const utter = new SpeechSynthesisUtterance(chunks[idx]);
-      utter.lang = chosenVoice?.lang || targetLang;
+      utter.lang = chosenVoice?.lang || (useTurkish ? 'tr-TR' : targetLang);
       if (chosenVoice) utter.voice = chosenVoice;
       utter.volume = 1.0;
 
@@ -1761,7 +1816,7 @@ html, body {
         utter.pitch = 0.86;
         utter.rate = Math.max(0.75, Math.min(1.25, selectedVoiceRate * 0.96));
       } else {
-        utter.pitch = 1.08;
+        utter.pitch = 1.0;
         utter.rate = Math.max(0.75, Math.min(1.25, selectedVoiceRate));
       }
 
@@ -2724,7 +2779,13 @@ html, body {
         /^(musiqa\s*va\s*qo‘shiq\s*matni\s*yaratish|qo‘shiq\s*yarat|musiqa\s*yarat)\s*:?/i.test(text) ||
         /\b(qo‘shiq|qushiq|musiqa)\s+(yarat|yaratib|yoz|yozib|tayyorla)\b/i.test(text);
 
+      // "Nimani chizib beray?" savolidan keyingi javob ham rasm tavsifi hisoblanadi
+      const prevReply = chat.messages[chat.messages.length - 3];
+      const isImageAnswer = Boolean(prevReply?.askImage && text && !/\?\s*$/.test(text) &&
+        !/^(yo['‘’ʻ]?q|kerak emas|bekor|rahmat|salom)(?![a-z])/i.test(text));
+
       const isImageReq =
+        isImageAnswer ||
         /^(rasm\s*(yaratish|chiz(ish)?)|image\s*:)/i.test(text) ||
         /\b(rasmini|rasmni|rasm)\s+(chiz|chizib|yarat|yaratib|tasvirla|chizib\s+ber|yaratib\s+ber)\b/i.test(text) ||
         /\b(draw|generate|create)\s+(an?\s+)?(image|picture|photo)\b/i.test(text);
@@ -2859,6 +2920,7 @@ html, body {
               ? "Rasm yaratilmadi. Birozdan so‘ng qayta urinib ko‘ring."
               : "Nimani chizib beray? Masalan: “tog‘dagi ko‘l rasmini chizib ber”.",
           image: imgUrl,
+          askImage: !cleanImgPrompt,
           feedback: null
         };
 

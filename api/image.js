@@ -1,114 +1,233 @@
+export const config = { maxDuration: 60 };
 
-export const config = {
-  maxDuration: 60
-};
+const ALLOWED_ASPECT_RATIOS = ["1:1", "16:9", "9:16", "4:3", "3:4"];
 
-export default async function handler(req, res) {
-  if (req.method !== "POST") {
-    return res.status(405).json({
-      ok: false,
-      error: "Faqat POST so'rovi qabul qilinadi."
-    });
+function normalizeAspectRatio(value) {
+  const ratio = String(value || "1:1").trim();
+  return ALLOWED_ASPECT_RATIOS.includes(ratio) ? ratio : "1:1";
+}
+
+// Rasm xizmatlari o‘zbekchani yomon tushunadi, shuning uchun tavsif inglizchaga o‘giriladi
+async function toEnglish(text) {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) return text;
+
+  try {
+    const response = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": key
+        },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                {
+                  text: `Translate this image description (Uzbek or Russian or English) into English. Reply with the translation only.\n\n${text}`
+                }
+              ]
+            }
+          ]
+        }),
+        signal: AbortSignal.timeout(4000)
+      }
+    );
+    const data = await response.json();
+    const result = data?.candidates?.[0]?.content?.parts
+      ?.map((p) => p.text || "")
+      .join("")
+      .trim();
+
+    if (response.ok && result) return result;
+    console.warn("Tarjima xatosi:", response.status, data?.error?.message);
+  } catch (error) {
+    console.warn("Tarjima xatosi:", error?.message);
+  }
+
+  return text;
+}
+
+async function generateWithGemini(englishPrompt, aspectRatio) {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) return null;
+
+  const model = process.env.GEMINI_IMAGE_MODEL || "gemini-2.5-flash-image";
+
+  try {
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": key
+        },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [{ text: englishPrompt.slice(0, 2000) }]
+            }
+          ],
+          generationConfig: {
+            responseModalities: ["IMAGE"],
+            imageConfig: { aspectRatio }
+          }
+        }),
+        signal: AbortSignal.timeout(25000)
+      }
+    );
+
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      console.warn("Gemini rasm xatosi:", response.status, data?.error?.message);
+      return null;
+    }
+
+    const parts = data?.candidates?.[0]?.content?.parts || [];
+    const imgPart = parts.find((p) => p?.inlineData?.data);
+    if (!imgPart) return null;
+
+    const mime = imgPart.inlineData.mimeType || "image/png";
+    return `data:${mime};base64,${imgPart.inlineData.data}`;
+  } catch (error) {
+    console.warn("Gemini rasm xatosi:", error?.message);
+    return null;
+  }
+}
+
+async function checkCloudflare() {
+  const account = String(process.env.CLOUDFLARE_ACCOUNT_ID || "");
+  const token = String(process.env.CLOUDFLARE_API_TOKEN || "");
+
+  if (!account) {
+    return { natija: "CLOUDFLARE_ACCOUNT_ID topilmadi. Vercel'ga qo‘shib, Redeploy qiling." };
+  }
+  if (!token) {
+    return { natija: "CLOUDFLARE_API_TOKEN topilmadi. Vercel'ga qo‘shib, Redeploy qiling." };
+  }
+  if (!/^[0-9a-f]{32}$/i.test(account)) {
+    return { natija: "CLOUDFLARE_ACCOUNT_ID noto‘g‘ri: 32 ta harf-raqam bo‘lishi kerak, bo‘sh joysiz." };
   }
 
   try {
-    const apiKey = process.env.GEMINI_API_KEY;
-
-    if (!apiKey) {
-      return res.status(500).json({
-        ok: false,
-        error: "GEMINI_API_KEY topilmadi. Vercel sozlamalarini tekshiring."
-      });
+    const response = await fetch(
+      `https://api.cloudflare.com/client/v4/accounts/${account}/ai/run/@cf/black-forest-labs/flux-1-schnell`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ prompt: "a red apple", steps: 1 }),
+        signal: AbortSignal.timeout(20000)
+      }
+    );
+    const data = await response.json().catch(() => ({}));
+    if (response.ok && data?.result?.image) {
+      return { natija: "Cloudflare ISHLAYAPTI" };
     }
+    return {
+      natija: "Cloudflare xato qaytardi",
+      status: response.status,
+      sabab: data?.errors?.[0]?.message
+    };
+  } catch (error) {
+    return {
+      natija: "Cloudflare'ga ulanib bo‘lmadi",
+      sabab: error?.message
+    };
+  }
+}
 
-    const body = typeof req.body === "string"
-      ? JSON.parse(req.body)
-      : (req.body || {});
+export default async function handler(req, res) {
+  // Tekshiruv: brauzerda /api/image manzilini oching. Kalit qiymatlari ko‘rsatilmaydi.
+  if (req.method === "GET") {
+    return res.status(200).json(await checkCloudflare());
+  }
 
+  if (req.method !== "POST") {
+    return res.status(405).json({ error: "Faqat POST so‘rovi qabul qilinadi." });
+  }
+
+  let body = {};
+  if (typeof req.body === "string") {
+    try {
+      body = req.body ? JSON.parse(req.body) : {};
+    } catch {
+      return res.status(400).json({ error: "So‘rov matni noto‘g‘ri JSON formatda." });
+    }
+  } else {
+    body = req.body || {};
+  }
+
+  try {
     const prompt = String(body.prompt || body.message || "")
       .replace(/^rasm\s*(yaratish|chiz(ish)?)\s*:\s*/i, "")
       .trim()
       .slice(0, 1500);
 
     if (!prompt) {
-      return res.status(400).json({
-        ok: false,
-        error: "Nimani chizish kerakligini yozing."
-      });
+      return res.status(400).json({ error: "Rasm uchun tavsif yozing." });
     }
 
-    const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey
-        },
-        body: JSON.stringify({
-          contents: [{
-            parts: [{
-              text:
-                "Create a high-quality image based on this description. " +
-                "Follow the user's request carefully. Description: " + prompt
-            }]
-          }],
-          generationConfig: {
-            responseModalities: ["TEXT", "IMAGE"]
+    const aspectRatio = normalizeAspectRatio(body.aspect_ratio || body.aspectRatio);
+    const english = await toEnglish(prompt);
+    const done = (image) => res.status(200).json({ ok: true, prompt, image, url: image });
+
+    // 1. Cloudflare Workers AI
+    const account = process.env.CLOUDFLARE_ACCOUNT_ID;
+    const token = process.env.CLOUDFLARE_API_TOKEN;
+    if (account && token) {
+      try {
+        const response = await fetch(
+          `https://api.cloudflare.com/client/v4/accounts/${account}/ai/run/@cf/black-forest-labs/flux-1-schnell`,
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ prompt: english.slice(0, 2000), steps: 4 }),
+            signal: AbortSignal.timeout(20000)
           }
-        }),
-        signal: AbortSignal.timeout(50000)
+        );
+        const data = await response.json().catch(() => ({}));
+        if (response.ok && data?.result?.image) {
+          return done(`data:image/jpeg;base64,${data.result.image}`);
+        }
+        console.warn("Cloudflare rasm xatosi:", response.status, data?.errors?.[0]?.message);
+      } catch (error) {
+        console.warn("Cloudflare rasm xatosi:", error?.message);
       }
-    );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      console.error("Gemini API xatosi:", response.status, data);
-
-      return res.status(502).json({
-        ok: false,
-        error: data?.error?.message || "Gemini rasm yarata olmadi.",
-        status: response.status
-      });
     }
 
-    const parts =
-      data?.candidates?.[0]?.content?.parts || [];
+    // 2. To‘g‘ridan-to‘g‘ri Gemini API
+    const geminiImage = await generateWithGemini(english, aspectRatio);
+    if (geminiImage) return done(geminiImage);
 
-    const imagePart = parts.find(
-      part => part.inlineData?.data
-    );
+    // 3. OpenRouter zaxirasi
+    const apiKey = process.env.OPENROUTER_API_KEY;
+    const model = process.env.OPENROUTER_IMAGE_MODEL || "google/gemini-3.1-flash-image";
+    if (apiKey) {
+      try {
+        const response = await fetch("https://openrouter.ai/api/v1/images", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            "Content-Type": "application/json",
+            "X-Title": "IDROX AI"
+          },
+          body: JSON.stringify({ model, prompt: english, aspect_ratio: aspectRatio }),
+          signal: AbortSignal.timeout(20000)
+        });
+        const data = await response.json().catch(() => ({}));
+        const item = data?.data?.[0];
+        const image = item?.b64_json
+          ? `data:${item.media_type || "image/png"};base64,${item.b64_json}`
+          : item?.url;
 
-    if (!imagePart) {
-      return res.status(502).json({
-        ok: false,
-        error: "Gemini rasm qaytarmadi. Boshqa tavsif bilan urinib ko'ring."
-      });
-    }
-
-    const mimeType =
-      imagePart.inlineData.mimeType || "image/png";
-
-    const image =
-      `data:${mimeType};base64,${imagePart.inlineData.data}`;
-
-    return res.status(200).json({
-      ok: true,
-      prompt,
-      image,
-      url: image,
-      provider: "gemini"
-    });
-
-  } catch (error) {
-    console.error("Gemini rasm xatosi:", error);
-
-    return res.status(500).json({
-      ok: false,
-      error: error.name === "TimeoutError"
-        ? "Gemini javob berishi uchun vaqt tugadi."
-        : "Rasm yaratishda server xatosi: " + error.message
-    });
-  }
-}
+        if (response.ok && image) return done(
+      

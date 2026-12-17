@@ -1,3 +1,4 @@
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
@@ -43,7 +44,6 @@ export default async function handler(req, res) {
     return { mimeType: match[1], data: match[2] };
   };
 
-  // Oddiy salomlashuv va qisqa ijtimoiy iboralarni aniqlash
   const getGreetingReply = (text = "", lang = "uz") => {
     const clean = String(text || "")
       .toLowerCase()
@@ -67,7 +67,6 @@ export default async function handler(req, res) {
     return "Assalomu alaykum! Men IDROX AI (Neon Miya) yordamchisiman. Sizga qanday yordam bera olaman?";
   };
 
-  // Mavjud qo'shiq matni so'ralsa, model to'qib bermasligi uchun
   const asksExistingLyrics = (text = "") => {
     const t = String(text || "").toLowerCase().replace(/[‘’ʻʼ`´]/g, "'");
     return /(qo'shi[qg]|qushi[qg]|ashula)/.test(t) &&
@@ -75,7 +74,6 @@ export default async function handler(req, res) {
       !/(yarat|to'qi|yangi|haqida|tuzat|xato|tarjima|mazmun|ma'nosi)/.test(t);
   };
 
-  // So'kinishlarni qidiruv va modellarga yubormasdan aniqlash
   const isAbusive = (text = "") => {
     const t = String(text || "").toLowerCase().replace(/[‘’ʻʼ`´]/g, "'");
     return [
@@ -91,7 +89,6 @@ export default async function handler(req, res) {
     en: "I can't respond to that kind of language. If you have another question, I'm glad to help."
   };
 
-  // Kichik/sifatsiz modellarning buzilgan o'zbekcha javoblarini aniqlash filtri
   const isCorruptedUzbek = (text = "", lang = "uz") => {
     if (lang !== "uz") return false;
     const t = String(text || "").trim();
@@ -103,7 +100,6 @@ export default async function handler(req, res) {
     return badPatterns.some((rx) => rx.test(t));
   };
 
-  // Gemini API'dan haqiqiy ishlaydigan modellarni dinamik olish
   const discoverGeminiModels = async (apiKey, envModel) => {
     const preferred = [
       envModel,
@@ -143,13 +139,12 @@ export default async function handler(req, res) {
         }
       }
     } catch {
-      // Ro'yxat olinmasa zaxira ro'yxatga o'tadi
+      // Zaxira ro'yxat
     }
 
     return preferred.filter((v, idx, arr) => arr.indexOf(v) === idx).slice(0, 4);
   };
 
-  // OpenRouter API'dan hozir haqiqatan bepul (:free yoki 0 narxli) ishlaydigan modellarni olish
   const discoverOpenRouterModels = async (apiKey, envModel) => {
     const preferredOrder = [
       envModel && envModel.endsWith(":free") ? envModel : null,
@@ -170,6 +165,7 @@ export default async function handler(req, res) {
         },
         5000
       );
+
       if (response.ok && Array.isArray(data?.data)) {
         const freeModels = data.data
           .filter((m) => {
@@ -197,7 +193,7 @@ export default async function handler(req, res) {
         }
       }
     } catch {
-      // Ro'yxat olinmasa zaxira ro'yxatga o'tadi
+      // Zaxira ro'yxat
     }
 
     return [
@@ -211,6 +207,7 @@ export default async function handler(req, res) {
     if (!apiKey || !query) return [];
     const trimmedQuery = String(query).trim().slice(0, 380);
     if (!trimmedQuery) return [];
+
     try {
       const { response, data } = await fetchJson(
         "https://api.tavily.com/search",
@@ -227,7 +224,9 @@ export default async function handler(req, res) {
         },
         timeoutMs
       );
+
       if (!response.ok || !Array.isArray(data?.results)) return [];
+
       const results = data.results
         .filter((r) => r && r.url)
         .map((r) => ({
@@ -239,6 +238,7 @@ export default async function handler(req, res) {
             .trim()
             .slice(0, 320)
         }));
+
       if (data.answer && results.length) {
         results[0].directAnswer = String(data.answer).trim();
       }
@@ -252,28 +252,25 @@ export default async function handler(req, res) {
     const t = String(text || "").trim();
     if (hasImages) return "vision";
     if (hasFiles) return "file_analysis";
+
     if (
       mode === "music" ||
       /^(musiqa\s*va\s*qo‘shiq\s*matni\s*yaratish|qo‘shiq\s*yarat|musiqa\s*yarat)/i.test(t) ||
       /\b(qo‘shiq|qushiq|musiqa)\s+(yarat|yaratib|yoz|yozib|tayyorla)\b/i.test(t)
-    ) {
-      return "music";
-    }
+    ) return "music";
+
     if (
       /\b(she‘r|she'r|sher|sh’er|sh'er|qofiya|misra|bayt|to‘rtlik|tortlik)\b/i.test(t) ||
       /^(sher|she‘r|she'r)\s+(yoz|yarat|to‘qi|tuqi)/i.test(t)
-    ) {
-      return "poetry";
-    }
-    if (/\b(xato|xatoni|tuzat|imlo|grammatika|kodni\s*tuzat|bug)\b/i.test(t)) {
-      return "fix_errors";
-    }
+    ) return "poetry";
+
+    if (/\b(xato|xatoni|tuzat|imlo|grammatika|kodni\s*tuzat|bug)\b/i.test(t)) return "fix_errors";
+
     if (
       mode === "task" ||
       /\b(reja|konspekt|insho|referat|test|vazifa|dastur|kod|sayt|bot|funksiya)\b/i.test(t)
-    ) {
-      return "task_or_code";
-    }
+    ) return "task_or_code";
+
     return "conversation";
   };
 
@@ -339,6 +336,7 @@ export default async function handler(req, res) {
       if (!item || !["user", "assistant", "model"].includes(item.role)) continue;
       const role = item.role === "model" ? "assistant" : item.role;
       let content = "";
+
       if (typeof item.content === "string") {
         content = item.content;
       } else if (Array.isArray(item.content)) {
@@ -349,6 +347,7 @@ export default async function handler(req, res) {
       } else {
         content = item.text || "";
       }
+
       content = String(content).trim().slice(0, 10000);
       if (!content) continue;
 
@@ -362,6 +361,7 @@ export default async function handler(req, res) {
 
     const effectiveCurrentText = combinedUserPrompt || "Ushbu rasm/skreenshotni batafsil tahlil qil.";
     const last = history[history.length - 1];
+
     if (!last || last.role !== "user" || last.content !== effectiveCurrentText) {
       if (last && last.role === "user") {
         if (!last.content.includes(effectiveCurrentText)) {
@@ -393,31 +393,61 @@ export default async function handler(req, res) {
     if (mode !== "music" && !images.length && !filesInfo.length && asksExistingLyrics(message)) {
       const query = history.filter((m) => m.role === "user").slice(-3).map((m) => m.content).join(" ").slice(-300);
       const found = (await searchTavily(query + " qo'shiq matni", process.env.TAVILY_API_KEY)).slice(0, 3);
+
       const reply = found.length
         ? "To'liq matnni ko'chirib bermayman. Quyidagi sahifalarni tekshirib ko'ring:\n\n" +
           found.map((r, n) => `${n + 1}. ${r.title}\n${r.url}`).join("\n\n")
         : "Bu qo'shiq uchun manba topa olmadim. Ijrochi va qo'shiq nomini aniq yozib ko'ring.";
-      return res.status(200).json({ reply, answer: reply, text: reply, intent: "lyrics", sources: found.map(({ title, url }) => ({ title, url })), searchUsed: found.length > 0, provider: "lyrics-links" });
+
+      return res.status(200).json({
+        reply,
+        answer: reply,
+        text: reply,
+        intent: "lyrics",
+        sources: found.map(({ title, url }) => ({ title, url })),
+        searchUsed: found.length > 0,
+        provider: "lyrics-links"
+      });
     }
 
-    // Chatda kitob so'ralsa, books.js orqali qidiradi
-    if (mode !== "music" && !images.length && !filesInfo.length &&
-        /(kitob|roman|darslik)/i.test(message) && /(top|yukla|pdf)/i.test(message)) {
+    // Kitob qidiruvi
+    if (
+      mode !== "music" &&
+      !images.length &&
+      !filesInfo.length &&
+      /(kitob|roman|darslik)/i.test(message) &&
+      /(top|yukla|pdf)/i.test(message)
+    ) {
       const title = message
         .replace(/(kitob|roman|darslik)[a-z'‘’]*|topib|toping|top|bering|ber|yuklab|olib|pdf|menga|iltimos/gi, " ")
-        .replace(/\s+/g, " ").trim();
+        .replace(/\s+/g, " ")
+        .trim();
+
       if (title.length > 2) {
         let found = [];
         try {
           const { default: searchBooks } = await import("./books.js");
-          await searchBooks({ query: { q: title } }, { status: () => ({ json: (d) => { found = d.books || []; } }) });
+          await searchBooks(
+            { query: { q: title } },
+            { status: () => ({ json: (d) => { found = d.books || []; } }) }
+          );
         } catch (error) {
           console.error("Kitob qidiruvi xatosi:", error);
         }
+
         if (found.length) {
           const reply = `"${title}" bo'yicha topilgan sahifalar:\n\n` +
             found.slice(0, 3).map((b, n) => `${n + 1}. ${b.title}\n${b.openUrl}`).join("\n\n");
-          return res.status(200).json({ reply, answer: reply, text: reply, intent: "book", sources: found.slice(0, 3).map((b) => ({ title: b.title, url: b.openUrl })), searchUsed: true, provider: "book-search" });
+
+          return res.status(200).json({
+            reply,
+            answer: reply,
+            text: reply,
+            intent: "book",
+            sources: found.slice(0, 3).map((b) => ({ title: b.title, url: b.openUrl })),
+            searchUsed: true,
+            provider: "book-search"
+          });
         }
       }
     }
@@ -433,6 +463,7 @@ export default async function handler(req, res) {
       images.length > 0,
       filesInfo.length > 0
     );
+
     const intentInstruction = getIntentInstruction(intent);
     const temperature =
       typeof body.temperature === "number"
@@ -449,7 +480,7 @@ Qoidalar:
 6. Rasm/skreenshot yuborilsa — undagi ma'lumot, kod yoki muammoni tahlil qilib aniq yechim ber.
 7. Tanlangan til: ${language}. Bilmagan narsani to'qima.
 8. Mavjud qo'shiq yoki she'r matnini yoddan yozma va o'zingdan to'qib, uni asl matn deb ko'rsatma. Buning o'rniga mazmunini qisqa tushuntir va rasmiy manbadan tinglash yoki o'qishni tavsiya qil.
-9. Ijrochi, asar nomi, sana yoki faktga ishonching komil bo'lmasa, buni ochiq ayt.${intentInstruction}`;
+9. Ijrochi, asar nomi, sana yoki faktga ishonching komil bo'lmasa, buni ochiq ay.${intentInstruction}`;
 
     const tavilyKey = process.env.TAVILY_API_KEY;
     const shouldEnrichWithTavily =
@@ -462,6 +493,7 @@ Qoidalar:
 
     let tavilySources = [];
     let tavilyContext = "";
+
     if (shouldEnrichWithTavily) {
       tavilySources = await searchTavily(effectiveCurrentText, tavilyKey, 6500);
       if (tavilySources.length) {
@@ -476,42 +508,59 @@ Qoidalar:
     const enrichedSystemText = systemText + tavilyContext;
     const diagnostics = [];
 
-    // 1-BOSQICH: Google Gemini API
-    const geminiKey = process.env.GEMINI_API_KEY;
-    if (geminiKey) {
-      const geminiModels = await discoverGeminiModels(geminiKey, process.env.GEMINI_MODEL);
-      for (const gModel of geminiModels) {
-        try {
-          const geminiContents = history.map((item, idx) => {
-            const isLatestUser = idx === history.length - 1 && item.role === "user";
-            const parts = [{ text: item.content }];
-            if (isLatestUser && parsedImages.length) {
-              for (const img of parsedImages) {
-                parts.push({
-                  inlineData: {
-                    mimeType: img.mimeType,
-                    data: img.data
-                  }
-                });
-              }
-            }
-            return {
-              role: item.role === "assistant" ? "model" : "user",
-              parts
-            };
-          });
+    // 1-BOSQICH: CLOUDFLARE WORKERS AI — ASOSIY MODEL
+    const cloudflareAccountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+    const cloudflareToken = process.env.CLOUDFLARE_API_TOKEN;
+    const cloudflareModel =
+      process.env.CLOUDFLARE_MODEL ||
+      "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 
-          const geminiUrl =
-            "https://generativelanguage.googleapis.com/v1beta/models/" +
-            encodeURIComponent(gModel) +
-            ":generateContent?key=" +
-            encodeURIComponent(geminiKey);
+    // Rasm yuborilganda Gemini ko'rish imkoniyati uchun zaxira sifatida ishlatiladi.
+    if (cloudflareAccountId && cloudflareToken && !parsedImages.length) {
+      try {
+        const cloudflareUrl =
+          "https://api.cloudflare.com/client/v4/accounts/" +
+          encodeURIComponent(cloudflareAccountId) +
+          "/ai/run/" +
+          cloudflareModel;
 
-          const basePayload = {
-            systemInstruction: { parts: [{ text: enrichedSystemText }] },
-            contents: geminiContents,
-            generationConfig: {
-              temperature,
+        const cloudflareMessages = [
+          { role: "system", content: enrichedSystemText },
+          ...history.map((item) => ({
+            role: item.role,
+            content: item.content
+          }))
+        ];
+
+        const { response, data } = await fetchJson(
+          cloudflareUrl,
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${cloudflareToken}`,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              messages: cloudflareMessages,
+              max_tokens: 4096,
+              temperature
+            })
+          },
+          12000
+        );
+
+        const cloudflareReply = String(
+          data?.result?.response ||
+          data?.result?.output_text ||
+          data?.response ||
+          ""
+        ).trim();
+
+        if (
+          response.ok &&
+          cloudflareReply &&
+          !isCorruptedUzbek(cloudflareReply, language)
+        ) {re,
               topP: 0.9,
               maxOutputTokens: 4096
             }

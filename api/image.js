@@ -1,41 +1,7 @@
 
-export const config = { maxDuration: 60 };
-
-async function toEnglish(text) {
-  const key = process.env.GEMINI_API_KEY;
-  if (!key) return text;
-
-  try {
-    const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": key
-        },
-        body: JSON.stringify({
-          contents: [{
-            parts: [{
-              text: `Translate this image prompt into English. Return translation only:\n${text}`
-            }]
-          }]
-        }),
-        signal: AbortSignal.timeout(8000)
-      }
-    );
-
-    const data = await response.json();
-    const result = data?.candidates?.[0]?.content?.parts
-      ?.map(p => p.text || "").join("").trim();
-
-    if (response.ok && result) return result;
-  } catch (error) {
-    console.error("Gemini tarjima xatosi:", error.message);
-  }
-
-  return text;
-}
+export const config = {
+  maxDuration: 60
+};
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
@@ -46,6 +12,15 @@ export default async function handler(req, res) {
   }
 
   try {
+    const apiKey = process.env.GEMINI_API_KEY;
+
+    if (!apiKey) {
+      return res.status(500).json({
+        ok: false,
+        error: "GEMINI_API_KEY topilmadi. Vercel sozlamalarini tekshiring."
+      });
+    }
+
     const body = typeof req.body === "string"
       ? JSON.parse(req.body)
       : (req.body || {});
@@ -58,84 +33,82 @@ export default async function handler(req, res) {
     if (!prompt) {
       return res.status(400).json({
         ok: false,
-        error: "Rasm tavsifini yozing."
+        error: "Nimani chizish kerakligini yozing."
       });
     }
-
-    const account = process.env.CLOUDFLARE_ACCOUNT_ID;
-    const token = process.env.CLOUDFLARE_API_TOKEN;
-
-    if (!account || !token) {
-      return res.status(500).json({
-        ok: false,
-        error: "Cloudflare ACCOUNT_ID yoki API_TOKEN topilmadi."
-      });
-    }
-
-    const english = await toEnglish(prompt);
 
     const response = await fetch(
-      `https://api.cloudflare.com/client/v4/accounts/${account}/ai/run/@cf/black-forest-labs/flux-1-schnell`,
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent",
       {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey
         },
         body: JSON.stringify({
-          prompt: english.slice(0, 2000),
-          steps: 4
+          contents: [{
+            parts: [{
+              text:
+                "Create a high-quality image based on this description. " +
+                "Follow the user's request carefully. Description: " + prompt
+            }]
+          }],
+          generationConfig: {
+            responseModalities: ["TEXT", "IMAGE"]
+          }
         }),
-        signal: AbortSignal.timeout(40000)
+        signal: AbortSignal.timeout(50000)
       }
     );
 
-    const type = response.headers.get("content-type") || "";
+    const data = await response.json();
 
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      console.error("Cloudflare xatosi:", response.status, errorData);
+      console.error("Gemini API xatosi:", response.status, data);
 
       return res.status(502).json({
         ok: false,
-        error: "Cloudflare rasm yaratolmadi.",
-        details: errorData.errors || []
+        error: data?.error?.message || "Gemini rasm yarata olmadi.",
+        status: response.status
       });
     }
 
-    let image;
+    const parts =
+      data?.candidates?.[0]?.content?.parts || [];
 
-    if (type.startsWith("image/")) {
-      const buffer = Buffer.from(await response.arrayBuffer());
-      image = `data:${type};base64,${buffer.toString("base64")}`;
-    } else {
-      const data = await response.json();
-      const base64 = data?.result?.image;
+    const imagePart = parts.find(
+      part => part.inlineData?.data
+    );
 
-      if (!base64) {
-        return res.status(502).json({
-          ok: false,
-          error: "Cloudflare rasm ma'lumotini qaytarmadi."
-        });
-      }
-
-      image = `data:image/png;base64,${base64}`;
+    if (!imagePart) {
+      return res.status(502).json({
+        ok: false,
+        error: "Gemini rasm qaytarmadi. Boshqa tavsif bilan urinib ko'ring."
+      });
     }
+
+    const mimeType =
+      imagePart.inlineData.mimeType || "image/png";
+
+    const image =
+      `data:${mimeType};base64,${imagePart.inlineData.data}`;
 
     return res.status(200).json({
       ok: true,
       prompt,
       image,
       url: image,
-      provider: "cloudflare"
+      provider: "gemini"
     });
 
   } catch (error) {
-    console.error("Image API xatosi:", error);
+    console.error("Gemini rasm xatosi:", error);
 
     return res.status(500).json({
       ok: false,
-      error: "Rasm yaratishda server xatosi yuz berdi."
+      error: error.name === "TimeoutError"
+        ? "Gemini javob berishi uchun vaqt tugadi."
+        : "Rasm yaratishda server xatosi: " + error.message
     });
   }
-        }
+}

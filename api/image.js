@@ -17,11 +17,11 @@ async function toEnglish(text) {
         body: JSON.stringify({
           contents: [{
             parts: [{
-              text: `Translate this image prompt into English. Return only the translation:\n${text}`
+              text: `Translate this image prompt into English. Return translation only:\n${text}`
             }]
           }]
         }),
-        signal: AbortSignal.timeout(6000)
+        signal: AbortSignal.timeout(8000)
       }
     );
 
@@ -30,8 +30,8 @@ async function toEnglish(text) {
       ?.map(p => p.text || "").join("").trim();
 
     if (response.ok && result) return result;
-  } catch (e) {
-    console.warn("Gemini tarjima:", e.message);
+  } catch (error) {
+    console.error("Gemini tarjima xatosi:", error.message);
   }
 
   return text;
@@ -64,81 +64,78 @@ export default async function handler(req, res) {
 
     const account = process.env.CLOUDFLARE_ACCOUNT_ID;
     const token = process.env.CLOUDFLARE_API_TOKEN;
-    const english = await toEnglish(prompt);
 
-    // 1. Cloudflare Workers AI
-    if (account && token) {
-      try {
-        const response = await fetch(
-          `https://api.cloudflare.com/client/v4/accounts/${account}/ai/run/@cf/black-forest-labs/flux-1-schnell`,
-          {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${token}`,
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-              prompt: english.slice(0, 2000),
-              steps: 4
-            }),
-            signal: AbortSignal.timeout(25000)
-          }
-        );
-
-        const type = response.headers.get("content-type") || "";
-
-        if (response.ok && type.startsWith("image/")) {
-          const buffer = Buffer.from(await response.arrayBuffer());
-          const image = `data:${type};base64,${buffer.toString("base64")}`;
-
-          return res.status(200).json({
-            ok: true,
-            prompt,
-            image,
-            url: image,
-            provider: "cloudflare"
-          });
-        }
-
-        const data = await response.json().catch(() => ({}));
-        const base64 = data?.result?.image;
-
-        if (response.ok && base64) {
-          const image = `data:image/png;base64,${base64}`;
-
-          return res.status(200).json({
-            ok: true,
-            prompt,
-            image,
-            url: image,
-            provider: "cloudflare"
-          });
-        }
-
-        console.error("Cloudflare:", response.status, data);
-      } catch (e) {
-        console.error("Cloudflare xatosi:", e.message);
-      }
+    if (!account || !token) {
+      return res.status(500).json({
+        ok: false,
+        error: "Cloudflare ACCOUNT_ID yoki API_TOKEN topilmadi."
+      });
     }
 
-    // 2. Pollinations zaxira xizmati
-    const pollinationsUrl =
-      `https://image.pollinations.ai/prompt/${encodeURIComponent(english)}?nologo=true`;
+    const english = await toEnglish(prompt);
+
+    const response = await fetch(
+      `https://api.cloudflare.com/client/v4/accounts/${account}/ai/run/@cf/black-forest-labs/flux-1-schnell`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          prompt: english.slice(0, 2000),
+          steps: 4
+        }),
+        signal: AbortSignal.timeout(40000)
+      }
+    );
+
+    const type = response.headers.get("content-type") || "";
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      console.error("Cloudflare xatosi:", response.status, errorData);
+
+      return res.status(502).json({
+        ok: false,
+        error: "Cloudflare rasm yaratolmadi.",
+        details: errorData.errors || []
+      });
+    }
+
+    let image;
+
+    if (type.startsWith("image/")) {
+      const buffer = Buffer.from(await response.arrayBuffer());
+      image = `data:${type};base64,${buffer.toString("base64")}`;
+    } else {
+      const data = await response.json();
+      const base64 = data?.result?.image;
+
+      if (!base64) {
+        return res.status(502).json({
+          ok: false,
+          error: "Cloudflare rasm ma'lumotini qaytarmadi."
+        });
+      }
+
+      image = `data:image/png;base64,${base64}`;
+    }
 
     return res.status(200).json({
       ok: true,
       prompt,
-      image: pollinationsUrl,
-      url: pollinationsUrl,
-      provider: "pollinations"
+      image,
+      url: image,
+      provider: "cloudflare"
     });
 
   } catch (error) {
-    console.error("IMAGE API:", error);
+    console.error("Image API xatosi:", error);
 
     return res.status(500).json({
       ok: false,
-      error: "Rasm yaratishda server xatosi."
+      error: "Rasm yaratishda server xatosi yuz berdi."
     });
   }
-}
+        }

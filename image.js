@@ -11,9 +11,7 @@ const BLOCKED_MESSAGE = "Bu so‘rov bo‘yicha rasm yaratib bo‘lmaydi. Boshqa
 // Ro‘yxatni o‘zingizga qarab kengaytiring.
 const BLOCKED_PATTERNS = [
   /\b(nude|naked|topless|nsfw|porn\w*|erotic\w*|lingerie|sexy|sex|boobs?|breasts?|nipples?|genitals?|undress\w*)\b/i,
-  /(yalang'?och|yalangoch|ko'?krak|lifchik|jinsiy|porno|erotik|seks|yechin|ochiq-?sochiq)/i,
-  /(голая|голый|обнажённ|обнаженн|порно|эротик|секс|лифчик|раздет)/i
-];
+  
 
 function normalizeText(text) {
   return String(text || "")
